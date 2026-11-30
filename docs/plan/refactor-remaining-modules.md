@@ -269,9 +269,9 @@ says; catalog knows nothing of e-mail. One PR per slice, behavior unchanged:
    already imported alerts' text.
 2. **Generic transport + alerts' adapter**: `EmailSender.send(to, subject,
    text, html) -> SendResult(success, status_code, error_message)`, with
-   SendGrid and SMTP implementing it (Replace Parameter with Explicit
-   Methods → Introduce Parameter Object; they lose the alert parameters and
-   `_build_email`). SendGrid keeps sending only the HTML part, as today
+   SendGrid and SMTP implementing it (Feature Envy → Move Function: building
+   the message from the alert's fields goes to the adapter; the services lose
+   the alert parameters and `_build_email`). SendGrid keeps sending only the HTML part, as today
    (the plain-text part is passed and ignored; pinned by #268). Alerts'
    `EmailServiceMailer` becomes the adapter that builds the content from the
    alert's fields and the rate-limit setting and calls the sender; the
@@ -283,17 +283,18 @@ says; catalog knows nothing of e-mail. One PR per slice, behavior unchanged:
 3. **Catalog stops knowing e-mail; the old interface goes**: `get_email_service`
    → `get_email_sender` (still `EMAIL_BACKEND`), but only alerts' wiring
    calls it: `alerts/wiring.py` gets one `alert_mailer()` that builds the
-   adapter, the controller and the checks factory take no e-mail argument,
+   adapter, alerts' controller and its wiring functions take no e-mail
+   argument,
    and `catalog/http/price_alert_checks.py` loses its `email_service`
    dependency (its factory takes only the session). Remove Dead Code:
    `interfaces/services/email_service.py` (`EmailServiceInterface`,
    `EmailResult`) and its empty package. Test diff for the author, fixtures
-   only: the five e2e files and the three unit helpers that override
-   `get_email_service` with a mock service patch `alerts.wiring.alert_mailer`
-   instead and return `MailResult`; every assertion on what the mailer
+   only: the four e2e files that override `get_email_service` with a mock
+   service (`test_book_alerts`, `test_customer_journey`,
+   `test_evaluate_product_alerts`, `test_price_alert_wiring`) patch
+   `alerts.wiring.alert_mailer` instead and return `MailResult`; every assertion on what the mailer
    receives (`to_email`, `product_price`, and so on) and on how often stays.
-   The alerts files, `wiring.py` and `price_alert_checks.py` that are not yet
-   in the blocking mypy step join it.
+   New or moved files join the blocking mypy step.
 
 Left as they are: the content is Portuguese and the alert's, so it does not
 become a template engine (YAGNI); there is no second kind of e-mail to
