@@ -47,6 +47,6 @@ Known leftover: `http/` inside `catalog` keeps one file per concept
 (`product_controller.py`, `price_history_controller.py`, ...) because each
 controller owns its own router.
 
-Leftover in `alerts`: the alert e-mail builder (`infrastructure/services/price_alert_email.py`)
-stays where it is, because the shared e-mail service imports it and `shared` must not
-depend on `alerts`. Decide with the e-mail service when `shared` is built.
+The alert e-mail content now lives in `alerts/email_content.py`; the e-mail services
+(`infrastructure/services/email_service.py`) still import it until the e-mail refactor
+makes them generic senders (see the E-mail plan in `docs/plan/refactor-remaining-modules.md`).

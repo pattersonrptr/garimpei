@@ -65,6 +65,7 @@ jobs:
             src/app/alerts/use_cases.py \
             src/app/alerts/http/validators.py \
             src/app/alerts/ports.py \
+            src/app/alerts/email_content.py \
             src/app/alerts/persistence/stores.py \
             src/app/alerts/persistence/owners.py \
             src/app/alerts/persistence/mailer.py \
