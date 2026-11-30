@@ -1,5 +1,5 @@
 """
-Content of the price alert email, shared by every email provider.
+Content of the price alert email (what the message says; sending is infrastructure).
 
 Same identity as the site (gold, ink and paper; prices like "R$ 17,46";
 store names as people know them). Styles are inline and the layout uses

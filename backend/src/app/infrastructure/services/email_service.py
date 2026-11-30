@@ -19,7 +19,7 @@ from email.utils import formataddr
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Content, Email, Mail, To
 
-from src.app.infrastructure.services.price_alert_email import (
+from src.app.alerts.email_content import (
     PriceAlertEmail,
     build_price_alert_email,
 )

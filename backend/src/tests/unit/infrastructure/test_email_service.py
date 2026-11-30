@@ -5,13 +5,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.app.alerts.email_content import build_price_alert_email
 from src.app.infrastructure.services import email_service as email_module
 from src.app.infrastructure.services.email_service import (
     SendGridEmailService,
     SmtpEmailService,
     get_email_service,
 )
-from src.app.infrastructure.services.price_alert_email import build_price_alert_email
 
 ALERT: dict[str, Any] = {
     "to_email": "user@example.com",
