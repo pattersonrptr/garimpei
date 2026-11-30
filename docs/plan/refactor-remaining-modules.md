@@ -71,6 +71,7 @@ characterization tests first, in their own PR, reviewed by the author.
 | Admin slice 2: admin summary | #265 | Inappropriate Intimacy → Extract Interface (port owned by the client) + adapter; Move Function | The new `admin` module. `admin/entities.py`: `AdminSummary`, `Counts`, `RecentRun` and `ScraperStats.of` (successes and failures among the recent runs; another status counts only in the total). `admin/ports.py`: `PlatformStats`, implemented by `admin/adapters/platform_stats.py` over slice 1's count use cases and searches' `ListSearchRunsUseCase`, which each module's wiring now builds (`count_users`, `count_price_alerts`, `count_products`, `count_stores`, `list_search_runs`). `GetAdminSummaryUseCase` asks for the latest 20 runs; `admin/wiring.py` builds it. The controller moves to `admin/http/admin_controller.py` with a presenter that builds the same body; the cleanup endpoint moves with it unchanged until slice 3. Tests: 4 unit tests over a fake `PlatformStats` (`tests/unit/admin/test_admin_summary.py`), approved by the author (Nov 28, 2026); the body stays pinned by #262. Red on assertions from a skeleton returning a zero summary. The admin files except the controller join the blocking mypy step; whole-backend mypy 203 → 203 |
 | Admin slice 3: cleanup in catalog | #266 | Feature Envy → Move Function | The cleanup leaves the admin controller for catalog's `DeleteStaleProductsUseCase` (`days_old`, `dry_run`, `now`), which returns `StaleProductsCleanup(eligible, deleted)` through `ProductRepository.count_stale` / `delete_stale`. They use catalog's `ListingScope`, whose `found_by_alerts` gets `active_only` (alerts' adapter adds `is_active`; the default keeps "what my alerts found" as it was). The admin controller calls the use case through `catalog/wiring.py` with the registered `ListingScope`; the plan's admin `ProductCleanup` port was dropped because it would only pass the call on (decided by the author, Nov 28, 2026). `deleted-count` is now the rows deleted instead of the count taken before. The admin controller imports no ORM model and joins the blocking mypy step. Tests: 4 integration tests over the real repository and `AlertListingScope` (`tests/integration/test_stale_products_cleanup.py`), approved by the author (Nov 28, 2026); the HTTP rules stay pinned by #262. Red on assertions from a skeleton returning 0/0. Checked on the dev PostgreSQL inside a rolled-back transaction (867 of 1057 eligible with `days_old=1`, all deleted, all back after the rollback). Whole-backend mypy 203 → 204: the new test's helper returns `product.id` typed `Column[int]` (report-only step; fixed right after with a `cast` in that helper, approved by the author, Nov 28, 2026). **Admin module done** |
 | Characterization tests for e-mail | #268 | — | Before the alert e-mail leaves `infrastructure`. 10 unit tests in `test_email_characterization.py`: SendGrid (no API key sends nothing; an accepted send is a success with its status; a refused one a failure with its status; an exception a failure with its message; the mail goes to the owner from the sender as HTML), SMTP (a sent message is a success with status 250; it comes from the named sender; the plain-text part has no HTML; the rate limit in the mail comes from the settings) and alerts' mailer adapter (passes the failure and its message on). 16 mutations: the existing suite killed 2, these tests the other 14. Approved by the author (Nov 28, 2026) |
+| E-mail module plan | #269 | — | Three slices: see *E-mail plan* below |
 
 ## Accounts module plan
 
@@ -245,6 +246,60 @@ use it. One PR per slice, behavior unchanged:
 
 Left as they are (pinned by #262): the alert's `max_price` plays no part
 in the cleanup; a running run counts in the scraper stats total only.
+
+## E-mail plan
+
+Design decided by the author (Nov 28, 2026), plan approved in advance (Nov 29,
+2026: the author asked to treat any approval as given while away). The only
+e-mail the platform sends is the price alert. Today
+`infrastructure/services/email_service.py` mixes two jobs: it **sends**
+(SendGrid or SMTP) and it **knows the alert** (every method takes the alert's
+search term, product, price and store, and builds the content through
+`price_alert_email.py`, which imports `alerts.notification_text`: the
+dependency points from infrastructure to alerts). Catalog's
+`price_alert_checks.py` also knows the e-mail service, only to pass it on.
+The characterization tests (#268) pin the sending and the content. After the
+slices: infrastructure only sends a message; alerts owns what the message
+says; catalog knows nothing of e-mail. One PR per slice, behavior unchanged:
+
+1. **Content moves to alerts**: `infrastructure/services/price_alert_email.py`
+   → `alerts/email_content.py` (Move Function; Feature Envy: the content is
+   about alerts and built from alerts' text helpers). No signature changes,
+   so no test changes; the two services import it from alerts, as they
+   already imported alerts' text.
+2. **Generic transport + alerts' adapter**: `EmailSender.send(to, subject,
+   text, html) -> SendResult(success, status_code, error_message)`, with
+   SendGrid and SMTP implementing it (Feature Envy → Move Function: building
+   the message from the alert's fields goes to the adapter; the services lose
+   the alert parameters and `_build_email`). SendGrid keeps sending only the HTML part, as today
+   (the plain-text part is passed and ignored; pinned by #268). Alerts'
+   `EmailServiceMailer` becomes the adapter that builds the content from the
+   alert's fields and the rate-limit setting and calls the sender; the
+   `AlertMailer` port and `MailResult` stay as they are. Test diff for the
+   author: the characterization tests build the sender and call it through
+   the adapter (same inputs, same expected subject, text, html, headers and
+   outcomes), and the status code moves to a test of the sender itself. No
+   assertion about behavior changes. Red: the new names do not exist.
+3. **Catalog stops knowing e-mail; the old interface goes**: `get_email_service`
+   → `get_email_sender` (still `EMAIL_BACKEND`), but only alerts' wiring
+   calls it: `alerts/wiring.py` gets one `alert_mailer()` that builds the
+   adapter, alerts' controller and its wiring functions take no e-mail
+   argument,
+   and `catalog/http/price_alert_checks.py` loses its `email_service`
+   dependency (its factory takes only the session). Remove Dead Code:
+   `interfaces/services/email_service.py` (`EmailServiceInterface`,
+   `EmailResult`) and its empty package. Test diff for the author, fixtures
+   only: the four e2e files that override `get_email_service` with a mock
+   service (`test_book_alerts`, `test_customer_journey`,
+   `test_evaluate_product_alerts`, `test_price_alert_wiring`) patch
+   `alerts.wiring.alert_mailer` instead and return `MailResult`; every assertion on what the mailer
+   receives (`to_email`, `product_price`, and so on) and on how often stays.
+   New or moved files join the blocking mypy step.
+
+Left as they are: the content is Portuguese and the alert's, so it does not
+become a template engine (YAGNI); there is no second kind of e-mail to
+justify one. Settings (`EMAIL_BACKEND`, SMTP, SendGrid) stay where they are;
+the shared-infrastructure block decides where `infrastructure` itself ends.
 
 ## Queue
 
