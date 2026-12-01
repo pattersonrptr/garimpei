@@ -352,6 +352,27 @@ technical kernel: `database_config.py` (about 30 imports, moving it buys
 nothing), `database/text_match.py` (a migration already on `main` imports
 it, so its path cannot change) and `services/email_service.py`.
 
+## Celery follow-ups
+
+Found in the Celery quiz (Nov 25, 2026); the result backend was fixed in
+#242. Decided by the author (Nov 30, 2026), one PR each, tests first:
+
+1. **Time limits** (this PR): no task, token request or browser call waits
+   forever. Default task limits 20 min soft / 22 min hard, under the
+   30-minute search lock; the daily collection 3h50 / 3h55, under its
+   4-hour lock. A batch at its soft limit stops and saves what it scraped.
+   Token requests time out after 10 s; a browser call gives up after 5 min.
+2. **One price point per product per day**: the rule decided on Nov 25,
+   2026 (the day's latest price replaces the earlier one), done now instead
+   of waiting for `acks_late` or SQS: today a search run twice in a day
+   already records the same price twice.
+
+Resolved without a PR: a run left `running` by a dead worker no longer
+blocks anything, because `GetLatestSearchRunUseCase` closes the latest run
+as failed after 35 minutes; the time limits close it in the common case.
+Only the admin's run list may still show an old lost run as `running`
+(accepted by the author).
+
 ## Queue
 
 Found while doing the slices above; each one is proposed to the author
