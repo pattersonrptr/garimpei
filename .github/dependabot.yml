@@ -7,11 +7,6 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
-    ignore:
-      # SQLAlchemy 2.1 defaults postgresql:// to psycopg 3; we use psycopg2
-      # (#139). Remove once the driver is switched.
-      - dependency-name: sqlalchemy
-        versions: [">=2.1"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

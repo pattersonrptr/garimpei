@@ -17,7 +17,7 @@ fastapi = ">=0.120.4,<0.166.0"
 uvicorn = ">=0.38,<0.55"
 sqlalchemy = "^2.0.44"
 alembic = "^1.17.1"
-psycopg2-binary = "^2.9.11"
+psycopg = { version = "^3.2", extras = ["binary"] }
 pydantic = "^2.12.3"
 python-jose = "^3.5.0"
 bcrypt = ">=4.3.0,<6.0.0"
