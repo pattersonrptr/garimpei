@@ -73,6 +73,7 @@ characterization tests first, in their own PR, reviewed by the author.
 | Characterization tests for e-mail | #268 | — | Before the alert e-mail leaves `infrastructure`. 10 unit tests in `test_email_characterization.py`: SendGrid (no API key sends nothing; an accepted send is a success with its status; a refused one a failure with its status; an exception a failure with its message; the mail goes to the owner from the sender as HTML), SMTP (a sent message is a success with status 250; it comes from the named sender; the plain-text part has no HTML; the rate limit in the mail comes from the settings) and alerts' mailer adapter (passes the failure and its message on). 16 mutations: the existing suite killed 2, these tests the other 14. Approved by the author (Nov 28, 2026) |
 | E-mail module plan | #269 | — | Three slices: see *E-mail plan* below |
 | E-mail slice 1: content moves to alerts | #270 | Feature Envy → Move Function | `infrastructure/services/price_alert_email.py` → `alerts/email_content.py`: the alert e-mail's content is about alerts and built from alerts' text helpers. The two e-mail services import it from there. Test diff (approved in advance, Nov 29, 2026): the import line in `test_email_service.py`; no assertion changed. No red, as for any move with unchanged tests. `email_content.py` joins the blocking mypy step |
+| E-mail slice 2: alerts picks its own mailer | (this PR) | Inappropriate Intimacy → Move Function | `alerts.wiring.alert_mailer()` is the one place that builds the alert mailer over the `EMAIL_BACKEND` service; alerts' controller, its wiring functions and `CatalogAlertChecks` take no e-mail argument, and catalog's `PriceAlertChecks` factory takes only the session, so catalog no longer knows e-mail. Slices 2 and 3 swapped (author, Nov 30, 2026). Test diff approved by the author (Nov 30, 2026): five e2e fixtures patch `alert_mailer` instead of overriding `get_email_service` and return `MailResult`; no assertion changed. Red was an `AttributeError` (the new name did not exist), as for a move |
 
 ## Accounts module plan
 
@@ -268,33 +269,39 @@ says; catalog knows nothing of e-mail. One PR per slice, behavior unchanged:
    about alerts and built from alerts' text helpers). No signature changes,
    so no test changes; the two services import it from alerts, as they
    already imported alerts' text.
-2. **Generic transport + alerts' adapter**: `EmailSender.send(to, subject,
-   text, html) -> SendResult(success, status_code, error_message)`, with
-   SendGrid and SMTP implementing it (Feature Envy → Move Function: building
-   the message from the alert's fields goes to the adapter; the services lose
-   the alert parameters and `_build_email`). SendGrid keeps sending only the HTML part, as today
-   (the plain-text part is passed and ignored; pinned by #268). Alerts'
+2. **Alerts picks its own mailer; catalog stops knowing e-mail** (swapped
+   with the transport slice by the author, Nov 30, 2026: the e2e tests
+   override `get_email_service` and check the alert's fields, so a generic
+   transport first would have changed their assertions). `alerts/wiring.py`
+   gets one `alert_mailer()` that builds the mailer over `get_email_service`
+   (still `EMAIL_BACKEND`); alerts' controller, its wiring functions and
+   `CatalogAlertChecks` take no e-mail argument, and
+   `catalog/http/price_alert_checks.py` loses its `email_service` dependency
+   (its factory takes only the session). Test diff for the author, fixtures
+   only: the five e2e files that override `get_email_service` with a mock
+   service (`test_book_alerts`, `test_customer_journey`,
+   `test_evaluate_product_alerts`, `test_my_account`,
+   `test_price_alert_wiring`) patch `alerts.wiring.alert_mailer` instead and
+   return `MailResult`; every assertion on what the mailer receives
+   (`to_email`, `product_price`, and so on) and on how often stays.
+3. **Generic transport + alerts' adapter; the old interface goes**:
+   `EmailSender.send(to, subject, text, html) -> SendResult(success,
+   status_code, error_message)`, with SendGrid and SMTP implementing it
+   (Feature Envy → Move Function: building the message from the alert's
+   fields goes to the adapter; the services lose the alert parameters and
+   `_build_email`). SendGrid keeps sending only the HTML part, as today (the
+   plain-text part is passed and ignored; pinned by #268). Alerts'
    `EmailServiceMailer` becomes the adapter that builds the content from the
    alert's fields and the rate-limit setting and calls the sender; the
-   `AlertMailer` port and `MailResult` stay as they are. Test diff for the
-   author: the characterization tests build the sender and call it through
-   the adapter (same inputs, same expected subject, text, html, headers and
-   outcomes), and the status code moves to a test of the sender itself. No
-   assertion about behavior changes. Red: the new names do not exist.
-3. **Catalog stops knowing e-mail; the old interface goes**: `get_email_service`
-   → `get_email_sender` (still `EMAIL_BACKEND`), but only alerts' wiring
-   calls it: `alerts/wiring.py` gets one `alert_mailer()` that builds the
-   adapter, alerts' controller and its wiring functions take no e-mail
-   argument,
-   and `catalog/http/price_alert_checks.py` loses its `email_service`
-   dependency (its factory takes only the session). Remove Dead Code:
+   `AlertMailer` port and `MailResult` stay as they are. `get_email_service`
+   → `get_email_sender`, called only by `alert_mailer()`. Remove Dead Code:
    `interfaces/services/email_service.py` (`EmailServiceInterface`,
-   `EmailResult`) and its empty package. Test diff for the author, fixtures
-   only: the four e2e files that override `get_email_service` with a mock
-   service (`test_book_alerts`, `test_customer_journey`,
-   `test_evaluate_product_alerts`, `test_price_alert_wiring`) patch
-   `alerts.wiring.alert_mailer` instead and return `MailResult`; every assertion on what the mailer
-   receives (`to_email`, `product_price`, and so on) and on how often stays.
+   `EmailResult`) and its empty package. Test diff for the author: the
+   characterization tests build the sender and call it through the adapter
+   (same inputs, same expected subject, text, html, headers and outcomes),
+   and the status code moves to a test of the sender itself; unit fakes
+   returning `EmailResult` return `MailResult`. No assertion about behavior
+   changes. Red: the new names do not exist.
    New or moved files join the blocking mypy step.
 
 Left as they are: the content is Portuguese and the alert's, so it does not
