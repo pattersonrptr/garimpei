@@ -5,13 +5,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.app.alerts import wiring as alerts_wiring
+from src.app.alerts.entities import MailResult
 from src.app.alerts.persistence.models import NotificationLog as NotificationLogModel
 from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
 from src.app.catalog.entities import BookMetadata
 from src.app.catalog.http.offer_controller import get_book_metadata_gateway
 from src.app.catalog.ports import BookMetadataGateway
-from src.app.infrastructure.services.email_service import get_email_service
-from src.app.interfaces.services.email_service import EmailResult
 from src.main import app
 
 ISBN13 = "9788535914849"
@@ -23,12 +23,10 @@ class StubMetadata(BookMetadataGateway):
 
 
 @pytest.fixture
-def email():
+def email(monkeypatch):
     service = MagicMock()
-    service.send_price_alert_email.return_value = EmailResult(
-        success=True, status_code=202
-    )
-    app.dependency_overrides[get_email_service] = lambda: service
+    service.send_price_alert_email.return_value = MailResult(success=True)
+    monkeypatch.setattr(alerts_wiring, "alert_mailer", lambda: service)
     app.dependency_overrides[get_book_metadata_gateway] = StubMetadata
     return service
 
