@@ -54,6 +54,45 @@ class TestJudgePrice:
     def test_a_price_in_between_is_normal(self):
         assert judge_price(USED, 40.0, HISTORY).status == VerdictStatus.NORMAL
 
+    # Margin (decided Dec 1, 2026): a price is only below or above the usual
+    # when it is at least max(5% of the median, R$ 2) away from the median.
+
+    def test_cents_above_a_steady_price_are_within_the_usual(self):
+        steady = [34.87, 34.90] * 12
+
+        assert judge_price(NEW, 34.90, steady).status == VerdictStatus.NORMAL
+
+    def test_a_price_that_never_moved_is_within_the_usual(self):
+        flat = [44.80] * 23
+
+        assert judge_price(USED, 44.80, flat).status == VerdictStatus.NORMAL
+
+    def test_a_real_drop_from_a_steady_price_is_good(self):
+        flat = [44.80] * 23
+
+        assert judge_price(USED, 30.0, flat).status == VerdictStatus.GOOD
+
+    def test_a_real_rise_from_a_steady_price_is_high(self):
+        flat = [44.80] * 23
+
+        assert judge_price(USED, 60.0, flat).status == VerdictStatus.HIGH
+
+    def test_a_cheap_book_needs_two_reais_of_difference(self):
+        flat = [20.0] * 20
+
+        assert judge_price(USED, 18.5, flat).status == VerdictStatus.NORMAL
+        assert judge_price(USED, 17.5, flat).status == VerdictStatus.GOOD
+        assert judge_price(USED, 21.5, flat).status == VerdictStatus.NORMAL
+        assert judge_price(USED, 22.5, flat).status == VerdictStatus.HIGH
+
+    def test_an_expensive_book_needs_five_percent_of_difference(self):
+        flat = [200.0] * 20
+
+        assert judge_price(NEW, 192.0, flat).status == VerdictStatus.NORMAL
+        assert judge_price(NEW, 189.0, flat).status == VerdictStatus.GOOD
+        assert judge_price(NEW, 208.0, flat).status == VerdictStatus.NORMAL
+        assert judge_price(NEW, 211.0, flat).status == VerdictStatus.HIGH
+
     def test_needs_the_minimum_days_of_history(self):
         short = HISTORY[: MIN_DAYS - 1]
 

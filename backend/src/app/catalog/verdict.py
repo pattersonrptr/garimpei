@@ -9,15 +9,20 @@ Decided in Phase 4 (docs/plan/phase-4-verdict-alerts.md):
 3. Fewer than ``MIN_DAYS`` days left: still learning, no verdict.
 4. Current lowest price in stock <= 25th percentile: good; >= 75th: high
    (wait); in between: normal.
+5. A margin (decided Dec 1, 2026, docs/plan/phase-6-books-on-demand.md): good
+   or high also needs the price at least max(5% of the median, R$ 2) away
+   from the median, so cents on a steady price are not a verdict.
 """
 
 from collections.abc import Sequence
-from statistics import quantiles
+from statistics import median, quantiles
 
 from src.app.catalog.entities import PriceVerdict, ProductCondition, VerdictStatus
 
 MIN_DAYS = 14
 IQR_FENCE = 1.5
+MARGIN_SHARE = 0.05
+MARGIN_MIN = 2.0
 
 
 def _quartiles(prices: Sequence[float]) -> tuple[float, float]:
@@ -55,13 +60,21 @@ def judge_price(
         status = VerdictStatus.NO_OFFER
     elif days < min_days:
         status = VerdictStatus.LEARNING
-    elif current <= stats["p25"]:
-        status = VerdictStatus.GOOD
-    elif current >= stats["p75"]:
-        status = VerdictStatus.HIGH
     else:
-        status = VerdictStatus.NORMAL
+        status = _status(current, kept, stats["p25"], stats["p75"])
 
     return PriceVerdict(
         condition=condition, status=status, current=current, days=days, **stats
     )
+
+
+def _status(
+    current: float, kept: Sequence[float], p25: float, p75: float
+) -> VerdictStatus:
+    usual = median(kept)
+    margin = max(MARGIN_SHARE * usual, MARGIN_MIN)
+    if current <= p25 and usual - current >= margin:
+        return VerdictStatus.GOOD
+    if current >= p75 and current - usual >= margin:
+        return VerdictStatus.HIGH
+    return VerdictStatus.NORMAL
