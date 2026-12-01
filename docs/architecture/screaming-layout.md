@@ -10,15 +10,14 @@ inward), but the folder name says what the code is about.
 
 ```text
 backend/src/app/
-  catalog/                 products and price history (done)
+  catalog/                 products and price history
     entities.py            plain dataclasses, no framework imports
-    rules.py               validation rules
     ports.py               repository interfaces, owned by the use cases
     use_cases.py
     persistence/           SQLAlchemy models and repositories
     http/                  controllers, presenters, request/response schemas
-  alerts/                  price alerts, notification log, alert evaluation (done)
-  accounts/ billing/ ...   moved one per PR, behavior unchanged
+  alerts/                  price alerts, notification log, alert evaluation
+  accounts/ billing/ ...   the other domain modules, same shape
   web/                     app-wide middleware, JSON:API error handlers, routes
   infrastructure/          shared technical kernel: database session, text
                            matching, e-mail sender
@@ -30,7 +29,7 @@ author.
 
 ## Rules
 
-- `entities.py`, `rules.py`, `ports.py` and `use_cases.py` import no
+- `entities.py`, `ports.py` and `use_cases.py` import no
   FastAPI, SQLAlchemy or Pydantic. Pydantic stays in `http/` and in settings.
 - A port is shaped by what the use case needs, not by what the database offers.
 - Each move is a small PR with no behavior change, protected by the existing
@@ -39,17 +38,7 @@ author.
 
 ## Status
 
-| Module | State |
-|---|---|
-| `catalog` | Moved. Entities are dataclasses. Canonical products and ISBN lookup added (see `catalog-model.md`). |
-| `alerts` (alerts, notification log, evaluation) | Moved. Entities are dataclasses. |
-| `accounts` (users, auth), `billing` (plans, subscriptions) | Later |
-| search configs, source websites, execution logs | Later; module name to decide |
-
-Known leftover: `http/` inside `catalog` keeps one file per concept
-(`product_controller.py`, `price_history_controller.py`, ...) because each
-controller owns its own router.
-
-The alert e-mail content now lives in `alerts/email_content.py`; the e-mail services
-(`infrastructure/services/email_service.py`) still import it until the e-mail refactor
-makes them generic senders (see the E-mail plan in `docs/plan/refactor-remaining-modules.md`).
+Done (Nov 2026). Every module was moved, one small PR at a time with the
+tests green: `catalog`, `alerts`, `accounts`, `billing`, `stores`, `searches`,
+`admin`, then the e-mail sender and the HTTP shell (`web/`). The history is in
+[`docs/plan/refactor-remaining-modules.md`](../plan/refactor-remaining-modules.md).
