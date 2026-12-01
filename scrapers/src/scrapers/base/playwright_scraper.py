@@ -33,6 +33,8 @@ class PlaywrightScraper(ABC):
 
     _HEADLESS: bool = True
     _DEFAULT_TIMEOUT: int = 30_000  # 30 seconds
+    # How long one synchronous call waits for the browser before giving up.
+    _ASYNC_TIMEOUT: float = 5 * 60
 
     # Subclasses that need proxy routing (e.g. MercadoLivreScraper) set
     # this to ``True``.  When enabled, the scraper first checks for a
@@ -186,7 +188,11 @@ class PlaywrightScraper(ABC):
         """
         loop = self._ensure_loop()
         future = asyncio.run_coroutine_threadsafe(coro, loop)
-        return future.result()
+        try:
+            return future.result(timeout=self._ASYNC_TIMEOUT)
+        except TimeoutError:
+            future.cancel()
+            raise
 
     def _shutdown_loop(self) -> None:
         """Stop the background event loop and join its thread."""
