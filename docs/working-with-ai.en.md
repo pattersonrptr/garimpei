@@ -99,7 +99,7 @@ Some of these principles were in the code before any AI:
 | **Validator** separate from the business rules | `UserValidator` | 1st commit |
 | **Presenter**: the response format (JSON:API) outside the controller | `UserPresenter` and the others | Dec 13, 2025 |
 | **Dependency injection** | FastAPI's `Depends(...)` wiring repositories and use cases | from the start |
-| **Strategy**: swap the implementation without changing the caller (the "O" in SOLID) | `EmailServiceInterface` with SMTP or SendGrid; `IsbnMatcher` to match offers per category | 2026 |
+| **Strategy**: swap the implementation without changing the caller (the "O" in SOLID) | `EmailSender` with SMTP or SendGrid; `IsbnMatcher` to match offers per category | 2026 |
 | **Ports and adapters**: the module that needs something defines the interface (port); another module provides the adapter | `alerts` defines `ProductSnapshotReader` and `BookFinder`; the adapter is built over `catalog` | Nov 2026 |
 
 **Ports** are interfaces: used with dependency injection, they keep modules
