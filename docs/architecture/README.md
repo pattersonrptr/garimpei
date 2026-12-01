@@ -119,6 +119,7 @@ matches each offer to its product by ISBN, adds a point to the price history
   (`.github/workflows/ci.yml`) and only reports on the rest.
 - **Tests:** use cases are tested with fakes for their ports; adapters and HTTP
   against a real database.
-
-No automated check stops an import across modules yet. An import-linter
-contract could do it.
+- **Boundaries:** `backend/src/tests/unit/test_architecture.py` fails when a
+  module's core files import another module (or the shared infrastructure), or
+  when entities and use cases import a framework. It reads the imports with
+  `ast`, so it needs no extra tool.
