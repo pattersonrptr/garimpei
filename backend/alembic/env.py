@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from src.app import User  # noqa: F401
-from src.app.infrastructure.database_config import Base
+from src.app.infrastructure.database_config import Base, database_url
 
 # from src.app.searches.persistence.models import SavedSearch  # noqa: F401
 # from src.app.catalog.persistence.models import Product  # noqa: F401
@@ -18,6 +18,9 @@ from src.app.infrastructure.database_config import Base
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+# The same address as the API: DATABASE_URL, else alembic.ini's default.
+# ("%" is doubled: Alembic's config would read it as interpolation.)
+config.set_main_option("sqlalchemy.url", database_url().replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
