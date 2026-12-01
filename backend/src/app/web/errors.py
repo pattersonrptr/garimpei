@@ -1,6 +1,8 @@
+"""JSON:API error responses for validation errors, HTTP errors and crashes."""
+
 import logging
 
-from fastapi import HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -108,3 +110,27 @@ async def handle_generic_exception(request: Request, exc: Exception):
     return JSONResponse(
         status_code=500, content=payload, media_type="application/vnd.api+json"
     )
+
+
+def setup_exception_handlers(app: FastAPI) -> None:
+    """
+    Register global exception handlers for JSON:API compliance.
+
+    Handles:
+    - RequestValidationError: Invalid request data (422)
+    - HTTPException: Standard HTTP exceptions (4xx, 5xx)
+    - Exception: Unhandled exceptions (500)
+
+    All responses follow JSON:API error format with proper error objects.
+
+    Args:
+        app: FastAPI application instance
+    """
+    # Starlette types a handler as taking any Exception; each handler here takes
+    # the class it is registered for, which is what Starlette passes it.
+    app.add_exception_handler(
+        RequestValidationError,
+        handle_request_validation_error,  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(HTTPException, handle_http_exception)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, handle_generic_exception)
