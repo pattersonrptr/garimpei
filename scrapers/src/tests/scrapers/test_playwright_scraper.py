@@ -397,3 +397,33 @@ class TestProxyIntegration:
 
         call_kwargs = browser.new_context.call_args.kwargs
         assert call_kwargs["proxy"] == {"server": "socks5://my-proxy:1080"}
+
+
+# ---------------------------------------------------------------------------
+# A hung browser call gives up instead of blocking the worker (Nov 30, 2026)
+# ---------------------------------------------------------------------------
+
+
+def test_a_browser_call_that_never_answers_gives_up(scraper):
+    import asyncio
+    import time
+
+    scraper._ASYNC_TIMEOUT = 0.2
+    started = time.monotonic()
+
+    with pytest.raises(TimeoutError):
+        scraper._run_async(asyncio.sleep(3))
+
+    assert time.monotonic() - started < 2
+    scraper._shutdown_loop()
+
+
+def test_a_browser_call_within_the_limit_returns_its_result(scraper):
+    import asyncio
+
+    async def answer():
+        await asyncio.sleep(0)
+        return 42
+
+    assert scraper._run_async(answer()) == 42
+    scraper._shutdown_loop()

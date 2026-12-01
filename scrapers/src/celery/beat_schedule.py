@@ -27,7 +27,7 @@ def _get_celery_worker_token():
     }
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     try:
-        response = requests.post(auth_url, data=payload, headers=headers)
+        response = requests.post(auth_url, data=payload, headers=headers, timeout=10)
         response.raise_for_status()
         body = response.json()
         token = body.get("data", {}).get("attributes", {}).get(

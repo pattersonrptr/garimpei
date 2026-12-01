@@ -164,3 +164,16 @@ def test_sync_from_api_clears_old_entries_first(mock_entry_cls, mock_get_schedul
 
     # Even with no dynamic schedules, the static cleanup task should be present
     assert "cleanup_orphaned_products" in scheduler.schedule
+
+
+@patch("requests.post")
+def test_beats_token_request_gives_up_after_10_seconds(mock_post):
+    from src.celery.beat_schedule import _get_celery_worker_token
+
+    mock_post.return_value = MagicMock(
+        status_code=200, json=lambda: {"data": {"attributes": {"access_token": "t"}}}
+    )
+
+    _get_celery_worker_token()
+
+    assert mock_post.call_args.kwargs.get("timeout") == 10

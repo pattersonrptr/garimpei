@@ -917,3 +917,109 @@ def test_daily_collection_releases_the_lock_when_it_fails():
         collect_daily_offers()
 
     redis.delete.assert_called_once_with(COLLECT_DAILY_LOCK)
+
+
+# ---------------------------------------------------------------------------
+# Time limits: no task, request or browser call waits forever (Nov 30, 2026)
+# ---------------------------------------------------------------------------
+
+
+@patch("requests.post")
+def test_the_worker_token_request_gives_up_after_10_seconds(mock_post):
+    mock_post.return_value = _mock_response(200, _token_response())
+
+    get_celery_worker_token()
+
+    assert mock_post.call_args.kwargs.get("timeout") == 10
+
+
+def test_every_task_has_a_hard_time_limit_above_its_soft_limit():
+    from src.celery.tasks import app
+
+    tasks = [t for name, t in app.tasks.items() if name.startswith("src.celery.")]
+    assert tasks
+    for task in tasks:
+        soft = task.soft_time_limit or app.conf.task_soft_time_limit
+        hard = task.time_limit or app.conf.task_time_limit
+        assert soft is not None and hard is not None, task.name
+        assert soft < hard, task.name
+
+
+def test_a_search_task_ends_before_its_search_lock_expires():
+    from src.celery.tasks import app
+
+    lock_seconds = 30 * 60
+    for name in (
+        "src.celery.tasks.run_scraper_search",
+        "src.celery.tasks.run_search",
+        "src.celery.tasks.scrape_batch",
+        "src.celery.tasks.save_products",
+    ):
+        task = app.tasks[name]
+        hard = task.time_limit or app.conf.task_time_limit
+        assert hard is not None and hard < lock_seconds, name
+
+
+def test_the_daily_collection_ends_before_its_lock_expires():
+    from src.celery.tasks import COLLECT_DAILY_LOCK_SECONDS, app
+
+    task = app.tasks["src.celery.tasks.collect_daily_offers"]
+
+    assert task.time_limit is not None
+    assert task.time_limit < COLLECT_DAILY_LOCK_SECONDS
+    # A full run takes about an hour: the limit must leave room for it.
+    assert task.soft_time_limit is not None
+    assert task.soft_time_limit >= 2 * 60 * 60
+
+
+@patch("src.celery.tasks.save_products")
+@patch("src.celery.tasks.ScraperManager")
+@patch("src.celery.tasks.ScraperFactory")
+def test_a_batch_at_its_soft_limit_stops_and_saves_what_it_scraped(
+    mock_factory, mock_manager_cls, mock_save
+):
+    from celery.exceptions import SoftTimeLimitExceeded
+
+    from src.celery.tasks import scrape_batch
+
+    instance = MagicMock(_SHUFFLE_URLS=False)
+    mock_factory.return_value.create_scraper.return_value = instance
+    manager = mock_manager_cls.return_value
+    manager.scrape_product.side_effect = [
+        {"url": "http://a.com", "price": 10.0},
+        SoftTimeLimitExceeded(),
+        {"url": "http://c.com", "price": 30.0},
+    ]
+
+    scrape_batch(
+        ["http://a.com", "http://b.com", "http://c.com"], "enjoei", 1, "42", "livro"
+    )
+
+    assert manager.scrape_product.call_count == 2
+    instance.stop_sync.assert_called_once()
+    results = mock_save.call_args.args[0]
+    assert [r for r in results if r["status"] == "success"] == [
+        {"status": "success", "data": {"url": "http://a.com", "price": 10.0}}
+    ]
+    assert mock_save.call_args.args[1:] == ("enjoei", 1, "42", "livro")
+
+
+@patch("src.celery.tasks.save_products")
+@patch("src.celery.tasks.ScraperManager")
+@patch("src.celery.tasks.ScraperFactory")
+def test_a_batch_whose_browser_hangs_on_close_still_saves(
+    mock_factory, mock_manager_cls, mock_save
+):
+    from src.celery.tasks import scrape_batch
+
+    instance = MagicMock(_SHUFFLE_URLS=False)
+    instance.stop_sync.side_effect = TimeoutError()
+    mock_factory.return_value.create_scraper.return_value = instance
+    mock_manager_cls.return_value.scrape_product.return_value = {
+        "url": "http://a.com",
+        "price": 10.0,
+    }
+
+    scrape_batch(["http://a.com"], "enjoei", 1, "42", "livro")
+
+    mock_save.assert_called_once()

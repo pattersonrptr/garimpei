@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 import redis
 import requests
+from celery.exceptions import SoftTimeLimitExceeded
 
 from celery import Celery, chord, group
 from src.api.api_client import ApiClient
@@ -18,6 +19,12 @@ broker_url = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
 # The result backend (which chord needs) lives on the same Redis as the broker,
 # as in the backend's celery_client, so CELERY_BROKER_URL moves both together.
 app = Celery(main="scrapers", broker=broker_url, backend=broker_url)
+# No task runs forever: a hung browser or API would hold one of the worker's
+# processes. The soft limit raises SoftTimeLimitExceeded inside the task so it
+# can save what it has; the hard limit kills it. Both stay under the 30-minute
+# search lock, so a killed search can run again once the lock expires.
+app.conf.task_soft_time_limit = 20 * 60
+app.conf.task_time_limit = 22 * 60
 
 _redis = redis.Redis.from_url(broker_url, decode_responses=True)
 
@@ -35,7 +42,7 @@ def get_celery_worker_token():
     }
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     try:
-        response = requests.post(auth_url, data=payload, headers=headers)
+        response = requests.post(auth_url, data=payload, headers=headers, timeout=10)
         response.raise_for_status()
         # Response is JSON:API: {"data": {"attributes": {"access_token": "..."}}}
         body = response.json()
@@ -214,13 +221,25 @@ def scrape_batch(
             try:
                 product_data = scraper.scrape_product(url)
                 results.append({"status": "success", "data": product_data})
+            except SoftTimeLimitExceeded:
+                logger.warning(
+                    "Time limit reached for %s after %d of %d URLs; saving them.",
+                    scraper_name,
+                    len(results),
+                    len(urls),
+                )
+                break
             except Exception as e:
                 logger.warning("Failed to scrape %s: %s", url, e)
                 results.append({"status": "error", "url": url, "message": str(e)})
     finally:
-        # Ensure browser is closed and loop is torn down after the batch
+        # Ensure browser is closed and loop is torn down after the batch; a
+        # browser that hangs on close must not cost the batch its results.
         if hasattr(scraper_instance, "stop_sync"):
-            scraper_instance.stop_sync()
+            try:
+                scraper_instance.stop_sync()
+            except Exception as e:
+                logger.warning("Could not close the %s browser: %r", scraper_name, e)
 
     # Persist immediately (no chord needed)
     return save_products(results, scraper_name, search_config_id, log_id, search_term)
@@ -484,7 +503,12 @@ COLLECT_DAILY_LOCK = "collectors:daily_lock"
 COLLECT_DAILY_LOCK_SECONDS = 4 * 60 * 60
 
 
-@app.task(name="src.celery.tasks.collect_daily_offers")
+@app.task(
+    name="src.celery.tasks.collect_daily_offers",
+    # A full run takes about an hour; both limits stay under the 4-hour lock.
+    soft_time_limit=3 * 60 * 60 + 50 * 60,
+    time_limit=3 * 60 * 60 + 55 * 60,
+)
 def collect_daily_offers():
     """Beat calls this every hour. Each store is collected once a day (the
     first tick after the PC is on), stalest books first; see CollectDaily."""
