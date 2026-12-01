@@ -5,9 +5,9 @@ This script populates the database with the basic source websites
 (OLX, Enjoei, Mercado Livre, Estante Virtual, Livraria da Vila, Martins Fontes)
 needed for product tracking.
 
-The bookstores are inactive: they only receive offers from the ISBN collectors
-(scrapers/src/collectors). An inactive store is not offered for keyword
-alerts, which need a keyword scraper they do not have.
+An inactive store is not offered for keyword alerts. OLX and Mercado Livre are
+paused. The bookstores only receive offers from the ISBN collectors
+(scrapers/src/collectors): they have no keyword scraper.
 
 Names are the slugs the scrapers, collectors and frontend use
 (``estante_virtual``); the frontend shows the brand (``src/lib/sources.ts``).
@@ -26,7 +26,7 @@ def load_source_websites():
             "id": 1,
             "name": "olx",
             "base_url": "https://www.olx.com.br/brasil",
-            "is_active": True,
+            "is_active": False,
         },
         {
             "id": 2,
@@ -38,7 +38,7 @@ def load_source_websites():
             "id": 3,
             "name": "mercado_livre",
             "base_url": "https://lista.mercadolivre.com.br",
-            "is_active": True,
+            "is_active": False,
         },
         {
             "id": 4,

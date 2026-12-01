@@ -728,9 +728,8 @@ def test_use_proxy_enabled():
 
 
 def test_proxy_rotator_none_without_env(scraper):
-    """Without PROXY_ENABLED env var, proxy_rotator should be a FreeProxyRotator."""
-    # When no paid proxy is configured, we fall back to FreeProxyRotator.
-    # But in tests we patch get_proxy_rotator to None.
+    """Without PROXY_ENABLED env var, there is no proxy rotator."""
+    # The fixture patches get_proxy_rotator to None.
     assert scraper._proxy_rotator is None
 
 

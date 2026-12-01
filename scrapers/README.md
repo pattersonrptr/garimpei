@@ -48,9 +48,9 @@ These are the rules of the ISBN collectors. The HTTP client
   requests.
 - 403, 429, an empty page or an unexpected answer (such as a captcha page) means
   blocked: stop. **Nothing tries to get past a block.**
-- No proxies. The proxy code in `src/config/` belongs to the older Mercado
-  Livre scraper, which without a configured proxy falls back to a free proxy
-  pool. The collectors never import it.
+- No proxies, and **never free ones**: unknown servers can read and change the
+  traffic. The code in `src/config/` only takes a proxy of our own, for the
+  paused Mercado Livre scraper; the collectors never import it.
 - **Amazon is never scraped**; it enters the comparator only through its
   affiliate program.
 
@@ -122,7 +122,7 @@ From `scrapers/`:
 
 ```bash
 poetry install                     # once
-poetry run pytest src/tests        # ~400 tests
+poetry run pytest src/tests        # ~380 tests
 poetry run ruff check src
 ```
 

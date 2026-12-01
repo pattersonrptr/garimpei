@@ -17,11 +17,12 @@ def get_fixtures() -> dict:
         # Source websites                                                      #
         # ------------------------------------------------------------------ #
         "source_websites": [
+            # OLX and Mercado Livre are paused, so they start inactive.
             {
                 "id": 1,
                 "name": "olx",
                 "base_url": "https://www.olx.com.br/brasil",
-                "is_active": True,
+                "is_active": False,
                 "created_at": datetime(2023, 10, 10, 9, 0, 0, tzinfo=UTC),
                 "updated_at": datetime(2023, 10, 10, 9, 0, 0, tzinfo=UTC),
             },
@@ -37,7 +38,7 @@ def get_fixtures() -> dict:
                 "id": 3,
                 "name": "mercado_livre",
                 "base_url": "https://lista.mercadolivre.com.br",
-                "is_active": True,
+                "is_active": False,
                 "created_at": datetime(2023, 10, 10, 9, 0, 0, tzinfo=UTC),
                 "updated_at": datetime(2023, 10, 10, 9, 0, 0, tzinfo=UTC),
             },
