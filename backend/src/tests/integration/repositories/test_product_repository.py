@@ -14,9 +14,6 @@ from src.app.catalog.entities import ProductCondition, ProductListFilters
 from src.app.catalog.persistence.repositories import ProductRepository
 
 # Import models to register with Base.metadata
-from src.app.infrastructure.database.models import (  # noqa: F401
-    Product as ProductModel,
-)
 from src.app.infrastructure.database_config import Base
 from src.app.stores.persistence.models import Store as StoreModel
 
