@@ -46,7 +46,6 @@ class MercadoLivreScraper(ScraperInterface, PlaywrightScraper, RotatingUserAgent
     #   - Strategy: 15s search delay, 10s product delay, shuffle,
     #     context rotation every 5 requests, ±20% jitter.
     #   - Total time: ~94 min for 492 products.
-    # See ml_experiment_results.json and MERCADO_LIVRE_NOTES.md.
     # ------------------------------------------------------------------
 
     # Search pages: 15s delay between pages proved safe for 11+ pages.
