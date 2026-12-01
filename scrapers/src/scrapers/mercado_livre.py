@@ -25,14 +25,12 @@ class _ProxyBlockedError(Exception):
 class MercadoLivreScraper(ScraperInterface, PlaywrightScraper, RotatingUserAgentMixin):
     """Mercado Livre scraper using Playwright for JS-rendered pages.
 
-    Uses **proxy rotation** to bypass ML's server-side IP reputation
-    system.  If ``PROXY_ENABLED=true`` with ``PROXY_*`` env vars, a
-    paid proxy is used.  Otherwise, free SOCKS5 proxies are fetched
-    and rotated automatically — on block, the next proxy is tried.
+    Paused: the store starts inactive.  With ``PROXY_ENABLED=true`` and the
+    ``PROXY_*`` env vars it goes through that proxy; without them it connects
+    directly.  Revisit the retries on block before turning it on again.
     """
 
-    # ML blocks our IP at the server level (302 → account-verification).
-    # Proxy rotation gives us clean IPs that ML won't flag.
+    # ML blocks by IP (302 → account-verification); takes the PROXY_* proxy.
     _USE_PROXY = True
 
     # Maximum number of proxy rotation attempts per operation.

@@ -7,11 +7,7 @@ from typing import Any
 
 from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 
-from src.config.proxy_rotator import (
-    FreeProxyRotator,
-    PaidProxyRotator,
-    get_proxy_rotator,
-)
+from src.config.proxy_rotator import PaidProxyRotator, get_proxy_rotator
 
 logger = logging.getLogger(__name__)
 
@@ -37,16 +33,15 @@ class PlaywrightScraper(ABC):
     _ASYNC_TIMEOUT: float = 5 * 60
 
     # Subclasses that need proxy routing (e.g. MercadoLivreScraper) set
-    # this to ``True``.  When enabled, the scraper first checks for a
-    # paid proxy (PROXY_* env vars); if none is configured, it falls
-    # back to free SOCKS5 proxy rotation.
+    # this to ``True``.  When enabled, the scraper uses the proxy from the
+    # PROXY_* env vars; without one it connects directly.
     _USE_PROXY: bool = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._playwright = None
         self._browser: Browser | None = None
-        self._proxy_rotator: PaidProxyRotator | FreeProxyRotator | None = (
+        self._proxy_rotator: PaidProxyRotator | None = (
             get_proxy_rotator() if self._USE_PROXY else None
         )
 
