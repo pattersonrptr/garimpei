@@ -7,8 +7,8 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
-from passlib.context import CryptContext
 
+from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.persistence.models import User
 from src.app.alerts import wiring as alerts_wiring
 from src.app.alerts.entities import MailResult
@@ -23,9 +23,6 @@ from src.app.catalog.persistence.models import (
 )
 from src.app.searches.persistence.models import SearchRun as SearchRunModel
 from src.app.stores.persistence.models import Store as StoreModel
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 # ============================================================================
 # Helpers and fixtures
@@ -59,7 +56,7 @@ def service_headers(client, test_db):
         User(
             username="celery_user",
             email="celery_user@example.com",
-            hashed_password=pwd_context.hash("Celery@1234"),
+            hashed_password=hash_password("Celery@1234"),
             is_superuser=False,
             is_staff=True,
             is_active=True,
@@ -78,7 +75,7 @@ def other_customer(client, test_db):
     user = User(
         username="othercustomer",
         email="othercustomer@example.com",
-        hashed_password=pwd_context.hash("Other@1234"),
+        hashed_password=hash_password("Other@1234"),
         is_superuser=False,
         is_active=True,
     )

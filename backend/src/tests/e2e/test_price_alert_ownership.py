@@ -12,12 +12,10 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
-from passlib.context import CryptContext
 
+from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.persistence.models import User
 from src.app.searches.persistence.models import SearchRun as SearchRunModel
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 DISPATCH = "src.app.searches.adapters.dispatcher.dispatch_scraper_search"
 
@@ -36,7 +34,7 @@ def other_user(test_db):
     user = User(
         username="otheruser",
         email="other@example.com",
-        hashed_password=pwd_context.hash("Other@1234"),
+        hashed_password=hash_password("Other@1234"),
         is_superuser=False,
         is_active=True,
     )
@@ -57,7 +55,7 @@ def service_headers(client, test_db):
     user = User(
         username="celery_user",
         email="celery_user@example.com",
-        hashed_password=pwd_context.hash("Celery@1234"),
+        hashed_password=hash_password("Celery@1234"),
         is_superuser=False,
         is_staff=True,
         is_active=True,

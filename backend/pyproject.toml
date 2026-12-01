@@ -20,8 +20,7 @@ alembic = "^1.17.1"
 psycopg2-binary = "^2.9.11"
 pydantic = "^2.12.3"
 python-jose = "^3.5.0"
-passlib = "^1.7.4"
-bcrypt = ">=3.2.2,<5.0.0"
+bcrypt = ">=4.3.0,<6.0.0"
 python-dotenv = "^1.0.0"
 python-multipart = ">=0.0.20,<0.0.35"
 email-validator = "^2.3.0"
@@ -37,7 +36,6 @@ ruff = ">=0.8.6,<0.18.0"
 mypy = ">=1.13,<3.0"
 pre-commit = "^4.0.1"
 types-requests = "^2.32.4"
-types-passlib = "^1.7.7"
 types-python-jose = "^3.3.4"
 httpx = "^0.28.1"
 
@@ -142,7 +140,6 @@ exclude = [
 [[tool.mypy.overrides]]
 module = [
     "jose.*",
-    "passlib.*",
     "sendgrid",
     "sendgrid.*",
     "celery",

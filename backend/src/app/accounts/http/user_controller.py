@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from src.app.accounts import wiring
-from src.app.accounts.adapters.passwords import pwd_context
+from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.http.auth import get_current_staff_user, get_current_superuser
 from src.app.accounts.http.user_presenter import UserPresenter
@@ -35,10 +35,6 @@ logger = get_logger(__name__)
 
 def get_user_repository(db=Depends(get_db)) -> UserRepositoryInterface:
     return wiring.users(db)
-
-
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
 
 
 @router.post("/", response_model=UserReadResponse, status_code=201)

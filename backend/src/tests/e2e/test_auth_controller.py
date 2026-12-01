@@ -94,17 +94,14 @@ class TestAuthLogin:
         When: POST /auth/login with correct credentials
         Then: Returns 200 with token (API allows inactive users to login)
         """
-        from passlib.context import CryptContext
-
+        from src.app.accounts.adapters.passwords import hash_password
         from src.app.accounts.persistence.models import User
-
-        pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
         # Given - Use the same test_db session
         inactive_user = User(
             username="inactive",
             email="inactive@example.com",
-            hashed_password=pwd_context.hash("Test@1234"),
+            hashed_password=hash_password("Test@1234"),
             is_active=False,
         )
         test_db.add(inactive_user)
