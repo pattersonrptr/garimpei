@@ -1,10 +1,10 @@
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from enum import Enum
+from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 
-class ProductCondition(str, Enum):
+class ProductCondition(StrEnum):
     """Product condition enumeration."""
 
     NEW = "new"
@@ -103,13 +103,13 @@ def same_price_day(a: datetime, b: datetime) -> bool:
     return day(a) == day(b)
 
 
-class ProductCategory(str, Enum):
+class ProductCategory(StrEnum):
     """What kind of thing a canonical product is. Books come first."""
 
     BOOK = "book"
 
 
-class IdentifierKind(str, Enum):
+class IdentifierKind(StrEnum):
     """The scheme of a product identifier."""
 
     ISBN13 = "isbn13"
@@ -242,7 +242,7 @@ class DailyLow:
     price: float
 
 
-class VerdictStatus(str, Enum):
+class VerdictStatus(StrEnum):
     """Is the current price a good one, judged against the book's history."""
 
     GOOD = "good"  # at or below the usual low (25th percentile)
