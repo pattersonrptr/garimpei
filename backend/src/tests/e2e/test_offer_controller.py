@@ -80,7 +80,7 @@ class TestIngestOffer:
         book = test_db.query(CanonicalProductModel).one()
         assert attributes["canonical_product_id"] == book.id
 
-    def test_same_url_again_returns_200_and_adds_history(
+    def test_same_url_again_the_same_day_returns_200_and_keeps_one_point(
         self, client, staff_auth_headers, sample_store, known_book, test_db
     ):
         client.post(
@@ -100,7 +100,7 @@ class TestIngestOffer:
         assert test_db.query(ProductModel).count() == 1
         assert test_db.query(CanonicalProductModel).count() == 1
         prices = [float(p.price) for p in test_db.query(PriceHistoryModel).all()]
-        assert prices == [28.5, 26.0]
+        assert prices == [26.0]  # one point per product per day
 
     def test_regular_users_cannot_ingest(
         self, client, auth_headers, sample_store, known_book

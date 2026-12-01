@@ -1,6 +1,6 @@
 """IngestOfferUseCase with in-memory doubles (no database, no network)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -46,9 +46,25 @@ class InMemoryPrices:
         self.points = []
 
     def create(self, point):
-        point.created_at = CHECKED_AT  # the database's clock
+        point.id = len(self.points) + 1
         self.points.append(point)
         return point
+
+    def get_latest_by_product_id(self, product_id):
+        mine = [p for p in self.points if p.product_id == product_id]
+        return max(mine, key=lambda p: p.created_at, default=None)
+
+    def update(self, point):
+        self.points = [point if p.id == point.id else p for p in self.points]
+        return point
+
+
+class Clock:
+    def __init__(self, now):
+        self.now = now
+
+    def __call__(self):
+        return self.now
 
 
 @pytest.fixture
@@ -60,6 +76,7 @@ def world():
         get_book=GetOrCreateBookByIsbnUseCase(InMemoryProducts(), metadata),
         offers=offers,
         prices=prices,
+        clock=Clock(CHECKED_AT),
     )
     return use_case, offers, prices, metadata
 
@@ -96,7 +113,7 @@ def test_a_new_offer_is_created_linked_to_its_book(world):
     assert result.offer.last_checked_at == CHECKED_AT  # "updated X h ago"
 
 
-def test_the_same_url_updates_the_offer_and_adds_a_price_point(world):
+def test_the_same_url_updates_the_offer_and_its_price_of_the_day(world):
     use_case, offers, prices, metadata = world
     first = use_case.execute(an_offer(price=28.5))
 
@@ -106,8 +123,20 @@ def test_the_same_url_updates_the_offer_and_adds_a_price_point(world):
     assert second.offer.id == first.offer.id
     assert len(offers.by_id) == 1
     assert offers.by_id[first.offer.id].is_available is False
-    assert [p.price for p in prices.points] == [28.5, 26.0]
+    assert [p.price for p in prices.points] == [26.0]  # one point per day
     assert metadata.calls == [ISBN13]  # the book was looked up only once
+
+
+def test_the_same_url_on_the_next_day_adds_a_price_point(world):
+    use_case, _, prices, _ = world
+    use_case.execute(an_offer(price=28.5))
+    next_day = CHECKED_AT + timedelta(days=1)
+    use_case.clock.now = next_day
+
+    second = use_case.execute(an_offer(price=26.0))
+
+    assert [p.price for p in prices.points] == [28.5, 26.0]
+    assert second.offer.last_checked_at == next_day
 
 
 def test_new_and_used_offers_of_the_same_book_share_the_book(world):
