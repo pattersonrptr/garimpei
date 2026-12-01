@@ -14,7 +14,7 @@ packages = [{include = "src"}]
 [tool.poetry.dependencies]
 python = "^3.11"
 fastapi = ">=0.120.4,<0.166.0"
-uvicorn = ">=0.38,<0.55"
+uvicorn = ">=0.38,<0.56"
 sqlalchemy = "^2.0.44"
 alembic = "^1.17.1"
 psycopg = { version = "^3.2", extras = ["binary"] }
@@ -37,7 +37,7 @@ mypy = ">=1.13,<3.0"
 pre-commit = "^4.0.1"
 types-requests = "^2.32.4"
 types-python-jose = "^3.3.4"
-httpx = "^0.28.1"
+httpx = ">=0.28.1,<0.30.0"
 
 [tool.ruff]
 # Match project's current line length
