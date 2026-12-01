@@ -357,7 +357,7 @@ it, so its path cannot change) and `services/email_service.py`.
 Found in the Celery quiz (Nov 25, 2026); the result backend was fixed in
 #242. Decided by the author (Nov 30, 2026), one PR each, tests first:
 
-1. **Time limits** (this PR): no task, token request or browser call waits
+1. **Time limits** #278: no task, token request or browser call waits
    forever. Default task limits 20 min soft / 22 min hard, under the
    30-minute search lock; the daily collection 3h50 / 3h55, under its
    4-hour lock. A batch at its soft limit stops and saves what it scraped.
