@@ -3,7 +3,7 @@
 Alerts' own controller and catalog's controllers call these factories with
 the request's database session, so they never see alerts' adapters
 (listings, stores, owners, mailer, keyword searches). The alert e-mail goes
-through ``alert_mailer()``, the one place that picks the e-mail service.
+through ``alert_mailer()``, the one place that picks the e-mail sender.
 """
 
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ from src.app.alerts.http.validators import PriceAlertValidator
 from src.app.alerts.persistence.book_finder import CatalogBookFinder
 from src.app.alerts.persistence.keyword_searches import SearchConfigKeywordSearches
 from src.app.alerts.persistence.listings import CatalogListings
-from src.app.alerts.persistence.mailer import EmailServiceMailer
+from src.app.alerts.persistence.mailer import EmailSenderMailer
 from src.app.alerts.persistence.owners import UserAccountOwners
 from src.app.alerts.persistence.plan_limits import BillingAlertLimits
 from src.app.alerts.persistence.repositories import (
@@ -41,14 +41,18 @@ from src.app.alerts.use_cases import (
 from src.app.billing import wiring as billing_wiring
 from src.app.catalog.entities import AlertEvaluation
 from src.app.catalog.ports import PriceAlertChecks
-from src.app.infrastructure.services.email_service import get_email_service
+from src.app.infrastructure.services.email_service import get_email_sender
 from src.app.searches import wiring as searches_wiring
 from src.app.stores import wiring as stores_wiring
+from src.config import settings
 
 
 def alert_mailer() -> AlertMailer:
-    """The mailer that sends alert e-mails (the EMAIL_BACKEND service)."""
-    return EmailServiceMailer(get_email_service())
+    """The mailer that sends alert e-mails over the EMAIL_BACKEND sender."""
+    return EmailSenderMailer(
+        get_email_sender(),
+        rate_limit_minutes=settings.NOTIFICATION_RATE_LIMIT_MINUTES,
+    )
 
 
 def price_alerts(db: Session) -> PriceAlertRepositoryInterface:

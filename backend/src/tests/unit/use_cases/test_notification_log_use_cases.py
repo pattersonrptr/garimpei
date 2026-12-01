@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 from src.app.accounts.entities import User as UserEntity
-from src.app.alerts.entities import AlertOwner, Listing
+from src.app.alerts.entities import AlertOwner, Listing, MailResult
 from src.app.alerts.entities import NotificationLog as NotificationLogEntity
 from src.app.alerts.entities import PriceAlert as PriceAlertEntity
 from src.app.alerts.use_cases import (
@@ -19,7 +19,6 @@ from src.app.alerts.use_cases import (
     ListNotificationLogsUseCase,
     SendPriceAlertNotificationUseCase,
 )
-from src.app.interfaces.services.email_service import EmailResult
 from src.app.stores.entities import Store
 
 # ============================================================================
@@ -369,9 +368,7 @@ class TestSendPriceAlertNotificationUseCase:
         sw_repo.get_by_id.return_value = make_source_website()
 
         email_svc = MagicMock()
-        email_svc.send_price_alert_email.return_value = EmailResult(
-            success=True, status_code=202
-        )
+        email_svc.send_price_alert_email.return_value = MailResult(success=True)
 
         uc = self._build_use_case(
             price_alert_repo=pa_repo,
@@ -423,7 +420,7 @@ class TestSendPriceAlertNotificationUseCase:
         sw_repo.get_by_id.return_value = make_source_website()
 
         email_svc = MagicMock()
-        email_svc.send_price_alert_email.return_value = EmailResult(
+        email_svc.send_price_alert_email.return_value = MailResult(
             success=False, error_message="API key invalid"
         )
 
@@ -492,9 +489,7 @@ class TestSendPriceAlertNotificationUseCase:
         sw_repo.get_by_id.return_value = None  # Source website not found
 
         email_svc = MagicMock()
-        email_svc.send_price_alert_email.return_value = EmailResult(
-            success=True, status_code=202
-        )
+        email_svc.send_price_alert_email.return_value = MailResult(success=True)
 
         uc = self._build_use_case(
             price_alert_repo=pa_repo,

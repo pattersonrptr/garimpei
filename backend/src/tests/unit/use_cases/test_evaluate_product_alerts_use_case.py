@@ -15,12 +15,11 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 from src.app.accounts.entities import User as UserEntity
-from src.app.alerts.entities import AlertOwner, Listing
+from src.app.alerts.entities import AlertOwner, Listing, MailResult
 from src.app.alerts.entities import PriceAlert as PriceAlertEntity
 from src.app.alerts.use_cases import (
     EvaluateProductAlertsUseCase,
 )
-from src.app.interfaces.services.email_service import EmailResult
 from src.app.stores.entities import Store
 
 # ============================================================================
@@ -205,9 +204,7 @@ class TestEvaluateProductAlertsUseCase:
         sw_repo.get_by_id.return_value = make_source_website()
 
         email_svc = MagicMock()
-        email_svc.send_price_alert_email.return_value = EmailResult(
-            success=True, status_code=202
-        )
+        email_svc.send_price_alert_email.return_value = MailResult(success=True)
 
         uc = self._build_use_case(
             product_repo=prod_repo,
@@ -284,7 +281,7 @@ class TestEvaluateProductAlertsUseCase:
         sw_repo.get_by_id.return_value = make_source_website()
 
         email_svc = MagicMock()
-        email_svc.send_price_alert_email.return_value = EmailResult(
+        email_svc.send_price_alert_email.return_value = MailResult(
             success=False, error_message="API key invalid"
         )
 
@@ -418,8 +415,8 @@ class TestEvaluateProductAlertsUseCase:
         def email_side_effect(**kwargs):
             call_count["n"] += 1
             if call_count["n"] == 1:
-                return EmailResult(success=True, status_code=202)
-            return EmailResult(success=False, error_message="quota exceeded")
+                return MailResult(success=True)
+            return MailResult(success=False, error_message="quota exceeded")
 
         email_svc.send_price_alert_email.side_effect = email_side_effect
 
@@ -461,9 +458,7 @@ class TestEvaluateProductAlertsUseCase:
         sw_repo.get_by_id.return_value = None  # Not found
 
         email_svc = MagicMock()
-        email_svc.send_price_alert_email.return_value = EmailResult(
-            success=True, status_code=202
-        )
+        email_svc.send_price_alert_email.return_value = MailResult(success=True)
 
         uc = self._build_use_case(
             product_repo=prod_repo,
