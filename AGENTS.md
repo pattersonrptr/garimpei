@@ -16,7 +16,7 @@ and verifies. When in doubt about intent, ask a short round of questions.
 
 | Folder | What it is |
 |---|---|
-| `backend/` | FastAPI + SQLAlchemy + Alembic, JSON:API responses. Domain modules under `src/app/<module>/` (`catalog`, `alerts`, …); older code still in `src/app/interfaces`, `entities`, `infrastructure` |
+| `backend/` | FastAPI + SQLAlchemy + Alembic, JSON:API responses. Domain modules under `src/app/<module>/` (`catalog`, `alerts`, …); `src/app/web` (middleware, error handlers, routes) and `src/app/infrastructure` (database session, e-mail sender) are shared |
 | `scrapers/` | Celery workers that collect offers from stores and post them to the backend |
 | `web/` | **Public site** (Next.js 16, App Router): search, product pages, sign in, "my alerts", account. Everything a user does lives here |
 | `frontend/` | **Admin back office only** (Vite + React + MUI). Non-admins are sent to the site |

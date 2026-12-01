@@ -24,7 +24,7 @@ one folder per domain module.
 
 ```
 src/
-  main.py                FastAPI app: middleware, routers, error handlers
+  main.py                FastAPI app: builds it from src/app/web
   config/                settings (env vars) and logging
   common/jsonapi/        JSON:API response helpers
   app/
@@ -35,10 +35,12 @@ src/
       ports.py           interfaces this module needs (owned by the client)
       http/              controllers, schemas, presenters
       persistence/       ORM models, repositories, adapters over other modules
-    security/            JWT auth
-    entities/ use_cases/ interfaces/ infrastructure/ domain/
-                         older layered code (users, plans, stores, search
-                         configs); moved into modules one small PR at a time
+    accounts/ billing/ stores/ searches/ admin/
+                         the other domain modules, same shape
+    web/                 app-wide middleware, JSON:API error handlers, routes
+    composition.py       connects modules through the ports they own
+    infrastructure/      shared technical pieces: database session, text
+                         matching, e-mail sender
   scripts/               one-off commands (see below)
   tests/                 unit/, integration/, e2e/ (HTTP against a test DB)
 alembic/versions/        migrations (add a new one; never rewrite one on main)

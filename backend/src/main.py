@@ -1,14 +1,13 @@
 """
-Product Tracker API - Main Application Entry Point
+Garimpei API: the FastAPI application's entry point.
 
-FastAPI application for tracking product prices across multiple e-commerce platforms.
-Features web scraping, price history tracking, and automated monitoring via Celery tasks.
-
-Architecture: Clean Architecture with Domain-Driven Design
-- Domain: Business entities and validation logic
-- Use Cases: Application business rules
-- Infrastructure: External services (database, scrapers)
-- Interfaces: HTTP controllers and API endpoints
+Garimpei is a price comparator: stores' offers (new and used), price
+history, a "good price / wait" verdict and alerts. The code is grouped by
+domain module under ``src/app/<module>/`` (accounts, alerts, billing,
+catalog, searches, stores, admin); ``src/app/web`` holds the app-wide
+middleware, JSON:API error handlers and routes, ``src/app/composition.py``
+connects modules through their ports, and ``src/app/infrastructure`` holds
+the shared technical pieces (database session, text matching, e-mail sender).
 """
 
 # ============================================================================

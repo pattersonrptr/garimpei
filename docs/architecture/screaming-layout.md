@@ -19,11 +19,14 @@ backend/src/app/
     http/                  controllers, presenters, request/response schemas
   alerts/                  price alerts, notification log, alert evaluation (done)
   accounts/ billing/ ...   moved one per PR, behavior unchanged
-  shared/                  database, middleware, security (when needed)
+  web/                     app-wide middleware, JSON:API error handlers, routes
+  infrastructure/          shared technical kernel: database session, text
+                           matching, e-mail sender
 ```
 
-Old layer folders (`entities/`, `use_cases/`, `infrastructure/`, `interfaces/`)
-shrink as modules move and are removed when empty.
+The old layer folders (`entities/`, `use_cases/`, `interfaces/`) are gone (Nov
+2026); `infrastructure/` stays as the shared technical kernel, decided by the
+author.
 
 ## Rules
 

@@ -146,6 +146,8 @@ module = [
     "passlib.*",
     "sendgrid",
     "sendgrid.*",
+    "celery",
+    "celery.*",
 ]
 ignore_missing_imports = true
 
