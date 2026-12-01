@@ -112,11 +112,11 @@ export function verdictBadge(
 ): { label: string; tone: "good" | "normal" | "high" } | null {
   switch (status) {
     case "good":
-      return { label: "Bom preço", tone: "good" };
+      return { label: "Abaixo do usual", tone: "good" };
     case "normal":
-      return { label: "Preço normal", tone: "normal" };
+      return { label: "Dentro do usual", tone: "normal" };
     case "high":
-      return { label: "Caro agora", tone: "high" };
+      return { label: "Acima do usual", tone: "high" };
     default:
       return null;
   }
