@@ -35,8 +35,6 @@ from src.app.catalog.http.product_schema import ProductsCollectionResponse
 from src.app.catalog.ports import ProductRepositoryInterface
 from src.app.catalog.use_cases import SearchProductsByTermUseCase
 from src.app.infrastructure.database_config import get_db
-from src.app.infrastructure.services.email_service import get_email_service
-from src.app.interfaces.services.email_service import EmailServiceInterface
 from src.common.jsonapi import JsonApiError, JsonApiErrorResponse
 from src.config.logging_config import get_logger
 
@@ -59,10 +57,9 @@ def get_product_repository(db=Depends(get_db)) -> ProductRepositoryInterface:
 
 def get_alert_opportunities_use_case(
     db=Depends(get_db),
-    email_service: EmailServiceInterface = Depends(get_email_service),
 ) -> NotifyAlertOpportunitiesUseCase:
     """The use case that checks collected listings when an alert changes."""
-    return wiring.alert_opportunities(db, email_service)
+    return wiring.alert_opportunities(db)
 
 
 def get_price_alert_validator(db=Depends(get_db)) -> PriceAlertValidator:
@@ -512,7 +509,6 @@ def delete_price_alert(
 def trigger_price_alert_notification(
     price_alert_id: int,
     db: Session = Depends(get_db),
-    email_service: EmailServiceInterface = Depends(get_email_service),
     current_user: UserEntity = Depends(get_current_staff_user),
 ):
     """
@@ -537,7 +533,7 @@ def trigger_price_alert_notification(
         },
     )
 
-    use_case = wiring.send_price_alert_notification(db, email_service)
+    use_case = wiring.send_price_alert_notification(db)
     logs, error = use_case.execute(price_alert_id)
 
     if error and not logs:
