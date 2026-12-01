@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from src.config.proxy_rotator import FreeProxyRotator, PaidProxyRotator
+from src.config.proxy_rotator import PaidProxyRotator
 from src.scrapers.base.playwright_scraper import PlaywrightScraper
 
 # ---------------------------------------------------------------------------
@@ -342,12 +342,18 @@ class TestProxyIntegration:
         assert scraper._proxy_rotator is not None
         assert isinstance(scraper._proxy_rotator, PaidProxyRotator)
 
+    @pytest.mark.asyncio
     @patch.dict("os.environ", {}, clear=True)
-    def test_free_proxy_fallback_when_no_env(self):
-        """_USE_PROXY=True but no paid env vars → FreeProxyRotator."""
+    async def test_connects_directly_without_an_own_proxy(self):
+        """_USE_PROXY=True but no PROXY_* env vars → no proxy at all."""
+        browser, context, page = _make_mock_browser()
         scraper = ProxiedPlaywrightScraper()
-        assert scraper._proxy_rotator is not None
-        assert isinstance(scraper._proxy_rotator, FreeProxyRotator)
+        scraper._browser = browser
+
+        await scraper._build_context()
+
+        assert scraper._proxy_rotator is None
+        assert "proxy" not in browser.new_context.call_args.kwargs
 
     @pytest.mark.asyncio
     @patch.dict(
