@@ -8,12 +8,11 @@ Tests the complete flow:
 Email service is mocked to avoid external calls.
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
+from src.app.alerts import wiring as alerts_wiring
+from src.app.alerts.entities import MailResult
 from src.app.catalog.entities import ProductCondition
-from src.app.infrastructure.services.email_service import get_email_service
-from src.app.interfaces.services.email_service import EmailResult
-from src.main import app
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -21,11 +20,10 @@ from src.main import app
 
 
 def _override_email_service(success=True, error_message=None):
-    """Return a dependency override that returns a mock email service."""
+    """Return a stand-in for alerts' mailer factory and the mock mailer."""
     mock_svc = MagicMock()
-    mock_svc.send_price_alert_email.return_value = EmailResult(
+    mock_svc.send_price_alert_email.return_value = MailResult(
         success=success,
-        status_code=202 if success else 500,
         error_message=error_message,
     )
 
@@ -153,7 +151,8 @@ class TestEvaluateProductAlerts:
 
         # Mock email service
         override, mock_svc = _override_email_service(success=True)
-        app.dependency_overrides[get_email_service] = override
+        mailer_patch = patch.object(alerts_wiring, "alert_mailer", override)
+        mailer_patch.start()
 
         try:
             response = client.post(
@@ -172,7 +171,7 @@ class TestEvaluateProductAlerts:
             assert call_kwargs["search_term"] == "iPhone 13"
             assert call_kwargs["product_price"] == 2000.00
         finally:
-            app.dependency_overrides.pop(get_email_service, None)
+            mailer_patch.stop()
 
     def test_dedup_skips_already_notified_alert(
         self,
@@ -239,7 +238,8 @@ class TestEvaluateProductAlerts:
         test_db.commit()
 
         override, mock_svc = _override_email_service(success=True)
-        app.dependency_overrides[get_email_service] = override
+        mailer_patch = patch.object(alerts_wiring, "alert_mailer", override)
+        mailer_patch.start()
 
         try:
             response = client.post(
@@ -254,7 +254,7 @@ class TestEvaluateProductAlerts:
             # Email service should NOT have been called
             mock_svc.send_price_alert_email.assert_not_called()
         finally:
-            app.dependency_overrides.pop(get_email_service, None)
+            mailer_patch.stop()
 
     def test_requires_staff_auth(self, client, auth_headers, sample_product):
         """

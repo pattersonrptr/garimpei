@@ -10,9 +10,8 @@ import pytest
 from passlib.context import CryptContext
 
 from src.app.accounts.persistence.models import User
-from src.app.alerts.http.price_alert_controller import (
-    get_email_service,
-)
+from src.app.alerts import wiring as alerts_wiring
+from src.app.alerts.entities import MailResult
 from src.app.alerts.persistence.models import (
     NotificationLog as NotificationLogModel,
 )
@@ -22,10 +21,8 @@ from src.app.catalog.persistence.models import (
 from src.app.catalog.persistence.models import (
     Product as ProductModel,
 )
-from src.app.interfaces.services.email_service import EmailResult
 from src.app.searches.persistence.models import SearchRun as SearchRunModel
 from src.app.stores.persistence.models import Store as StoreModel
-from src.main import app
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -36,13 +33,12 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 @pytest.fixture
-def email_service():
+def email_service(monkeypatch):
     """Record the alert emails instead of sending them."""
     service = MagicMock()
-    service.send_price_alert_email.return_value = EmailResult(success=True)
-    app.dependency_overrides[get_email_service] = lambda: service
-    yield service
-    app.dependency_overrides.pop(get_email_service, None)
+    service.send_price_alert_email.return_value = MailResult(success=True)
+    monkeypatch.setattr(alerts_wiring, "alert_mailer", lambda: service)
+    return service
 
 
 @pytest.fixture

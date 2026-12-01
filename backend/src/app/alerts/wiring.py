@@ -1,8 +1,9 @@
-"""Builds alerts use cases from a database session and an e-mail service.
+"""Builds alerts use cases from a database session.
 
 Alerts' own controller and catalog's controllers call these factories with
-the request's database session and e-mail service, so they never see
-alerts' adapters (listings, stores, owners, mailer, keyword searches).
+the request's database session, so they never see alerts' adapters
+(listings, stores, owners, mailer, keyword searches). The alert e-mail goes
+through ``alert_mailer()``, the one place that picks the e-mail service.
 """
 
 from sqlalchemy.orm import Session
@@ -20,7 +21,11 @@ from src.app.alerts.persistence.repositories import (
     PriceAlertRepository,
 )
 from src.app.alerts.persistence.stores import StoreReaderOverStores
-from src.app.alerts.ports import BookFinder, PriceAlertRepositoryInterface
+from src.app.alerts.ports import (
+    AlertMailer,
+    BookFinder,
+    PriceAlertRepositoryInterface,
+)
 from src.app.alerts.use_cases import (
     CheckAlertLimitsUseCase,
     CountPriceAlertsUseCase,
@@ -36,9 +41,14 @@ from src.app.alerts.use_cases import (
 from src.app.billing import wiring as billing_wiring
 from src.app.catalog.entities import AlertEvaluation
 from src.app.catalog.ports import PriceAlertChecks
-from src.app.interfaces.services.email_service import EmailServiceInterface
+from src.app.infrastructure.services.email_service import get_email_service
 from src.app.searches import wiring as searches_wiring
 from src.app.stores import wiring as stores_wiring
+
+
+def alert_mailer() -> AlertMailer:
+    """The mailer that sends alert e-mails (the EMAIL_BACKEND service)."""
+    return EmailServiceMailer(get_email_service())
 
 
 def price_alerts(db: Session) -> PriceAlertRepositoryInterface:
@@ -93,9 +103,7 @@ def delete_price_alert(db: Session) -> DeletePriceAlertUseCase:
     return DeletePriceAlertUseCase(PriceAlertRepository(db), _searches(db))
 
 
-def alert_opportunities(
-    db: Session, email_service: EmailServiceInterface
-) -> NotifyAlertOpportunitiesUseCase:
+def alert_opportunities(db: Session) -> NotifyAlertOpportunitiesUseCase:
     """Collected listings checked right after an alert is created or changed."""
     return NotifyAlertOpportunitiesUseCase(
         listings=CatalogListings(db),
@@ -103,13 +111,11 @@ def alert_opportunities(
         notification_log_repo=NotificationLogRepository(db),
         owners=_owners(db),
         stores=_stores(db),
-        mailer=EmailServiceMailer(email_service),
+        mailer=alert_mailer(),
     )
 
 
-def send_price_alert_notification(
-    db: Session, email_service: EmailServiceInterface
-) -> SendPriceAlertNotificationUseCase:
+def send_price_alert_notification(db: Session) -> SendPriceAlertNotificationUseCase:
     """The best match for one alert, e-mailed to its owner (staff endpoint)."""
     return SendPriceAlertNotificationUseCase(
         price_alert_repo=PriceAlertRepository(db),
@@ -117,13 +123,11 @@ def send_price_alert_notification(
         owners=_owners(db),
         stores=_stores(db),
         notification_log_repo=NotificationLogRepository(db),
-        mailer=EmailServiceMailer(email_service),
+        mailer=alert_mailer(),
     )
 
 
-def evaluate_book_alerts(
-    db: Session, email_service: EmailServiceInterface
-) -> EvaluateBookAlertsUseCase:
+def evaluate_book_alerts(db: Session) -> EvaluateBookAlertsUseCase:
     """Book alerts, checked right after an offer for the book comes in."""
     alerts = PriceAlertRepository(db)
     return EvaluateBookAlertsUseCase(
@@ -134,14 +138,12 @@ def evaluate_book_alerts(
             NotificationLogRepository(db),
             _owners(db),
             alerts,
-            EmailServiceMailer(email_service),
+            alert_mailer(),
         ),
     )
 
 
-def evaluate_product_alerts(
-    db: Session, email_service: EmailServiceInterface
-) -> EvaluateProductAlertsUseCase:
+def evaluate_product_alerts(db: Session) -> EvaluateProductAlertsUseCase:
     """Active alerts checked against one product (staff endpoint)."""
     return EvaluateProductAlertsUseCase(
         listings=CatalogListings(db),
@@ -149,24 +151,23 @@ def evaluate_product_alerts(
         notification_log_repo=NotificationLogRepository(db),
         owners=_owners(db),
         stores=_stores(db),
-        mailer=EmailServiceMailer(email_service),
+        mailer=alert_mailer(),
     )
 
 
 class CatalogAlertChecks(PriceAlertChecks):
     """Catalog's PriceAlertChecks port over alerts' evaluation use cases."""
 
-    def __init__(self, db: Session, email_service: EmailServiceInterface):
+    def __init__(self, db: Session):
         self.db = db
-        self.email_service = email_service
 
     def check_book(self, canonical_product_id: int) -> None:
-        evaluate_book_alerts(self.db, self.email_service).execute(canonical_product_id)
+        evaluate_book_alerts(self.db).execute(canonical_product_id)
 
     def check_product(self, product_id: int) -> AlertEvaluation:
-        sent, skipped, stop_reason = evaluate_product_alerts(
-            self.db, self.email_service
-        ).execute(product_id)
+        sent, skipped, stop_reason = evaluate_product_alerts(self.db).execute(
+            product_id
+        )
         return AlertEvaluation(sent=len(sent), skipped=skipped, stop_reason=stop_reason)
 
 

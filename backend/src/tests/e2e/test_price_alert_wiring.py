@@ -11,15 +11,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.app.alerts import wiring as alerts_wiring
+from src.app.alerts.entities import MailResult
 from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
 from src.app.alerts.persistence.models import price_alert_source_website
 from src.app.catalog.entities import ProductCondition
 from src.app.catalog.persistence.models import PriceHistory as PriceHistoryModel
 from src.app.catalog.persistence.models import Product as ProductModel
-from src.app.infrastructure.services.email_service import get_email_service
-from src.app.interfaces.services.email_service import EmailResult
 from src.app.stores.persistence.models import Store as StoreModel
-from src.main import app
 
 
 def a_listing(test_db, title, price, store_id):
@@ -38,15 +37,12 @@ def a_listing(test_db, title, price, store_id):
 
 
 @pytest.fixture
-def mailer():
-    """The e-mail service the endpoints get, recording what they send."""
+def mailer(monkeypatch):
+    """The alert mailer the endpoints get, recording what they send."""
     service = MagicMock()
-    service.send_price_alert_email.return_value = EmailResult(
-        success=True, status_code=202
-    )
-    app.dependency_overrides[get_email_service] = lambda: service
-    yield service
-    app.dependency_overrides.pop(get_email_service, None)
+    service.send_price_alert_email.return_value = MailResult(success=True)
+    monkeypatch.setattr(alerts_wiring, "alert_mailer", lambda: service)
+    return service
 
 
 @pytest.fixture

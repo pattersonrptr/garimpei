@@ -2,8 +2,7 @@
 
 Catalog does not know which module implements its ``PriceAlertChecks`` port;
 the composition root (``src/app/composition.py``) registers a factory at
-start-up, and each request gets checks bound to its database session and
-e-mail service.
+start-up, and each request gets checks bound to its database session.
 """
 
 from collections.abc import Callable
@@ -13,10 +12,8 @@ from sqlalchemy.orm import Session
 
 from src.app.catalog.ports import PriceAlertChecks
 from src.app.infrastructure.database_config import get_db
-from src.app.infrastructure.services.email_service import get_email_service
-from src.app.interfaces.services.email_service import EmailServiceInterface
 
-PriceAlertChecksFactory = Callable[[Session, EmailServiceInterface], PriceAlertChecks]
+PriceAlertChecksFactory = Callable[[Session], PriceAlertChecks]
 
 _factory: PriceAlertChecksFactory | None = None
 
@@ -29,7 +26,6 @@ def use_price_alert_checks(factory: PriceAlertChecksFactory) -> None:
 
 def get_price_alert_checks(
     db: Session = Depends(get_db),
-    email_service: EmailServiceInterface = Depends(get_email_service),
 ) -> PriceAlertChecks:
     """FastAPI dependency: the registered checks for this request."""
     if _factory is None:
@@ -37,4 +33,4 @@ def get_price_alert_checks(
             "No PriceAlertChecks registered; src/app/composition.py compose() "
             "must run at start-up"
         )
-    return _factory(db, email_service)
+    return _factory(db)
