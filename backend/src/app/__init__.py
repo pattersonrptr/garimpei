@@ -12,6 +12,10 @@ from src.app.alerts.persistence.models import (
     PriceAlert,  # noqa: F401
     price_alert_source_website,  # noqa: F401
 )
+from src.app.billing.persistence.models import (
+    Plan,  # noqa: F401
+    Subscription,  # noqa: F401
+)
 from src.app.catalog.persistence.models import (
     PriceHistory,  # noqa: F401
     Product,  # noqa: F401
@@ -27,6 +31,7 @@ from src.app.stores.persistence.models import (
 
 __all__ = [
     "NotificationLog",
+    "Plan",
     "PriceAlert",
     "price_alert_source_website",
     "PriceHistory",
@@ -35,5 +40,6 @@ __all__ = [
     "search_config_source_website",
     "SearchRun",
     "Store",
+    "Subscription",
     "User",
 ]
