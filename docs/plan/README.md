@@ -8,7 +8,9 @@
 
 Add a **book price comparator** to Garimpei, in the spirit of Zoom and
 Buscapé: search a book, see new and used offers side by side, know whether
-the price is good right now. Start with books, grow into a general comparator.
+the price is good right now. **Books only** (decided Dec 1, 2026, see
+`phase-6-books-on-demand.md`): the first plan was to grow into a general
+comparator.
 
 The existing alert system **stays**. It becomes the retention feature
 ("tell me when it drops below R$ X"), not the way in.
@@ -18,9 +20,9 @@ The existing alert system **stays**. It becomes the retention feature
 | Topic | Decision |
 |---|---|
 | Change or addition | **Addition.** Comparator is the way in; alerts keep users coming back |
-| First category | **Books** (ISBN makes matching nearly trivial). Generic model so other categories fit later |
+| Category | **Books only** (ISBN makes matching nearly trivial). The catalog model is generic from the first plan; it stays, but no other category is planned (Dec 1, 2026) |
 | New or used | **Both.** The new price is the anchor; the used offers are the differentiator ("used from R$ 38, 57% less") |
-| Audience | Everyone. **Books are only the first category**: a general comparator later, so names and screens stay generic (product, not book; user, not reader) |
+| Audience | Everyone who buys books. Screens may say "livro"; accounts stay "user" (Nov 2026 rule "names stay generic" withdrawn Dec 1, 2026) |
 | Features by priority | 1. Price verdict · 2. Shopping list · 3. ISBN barcode scan · 4. Wishlist import (Skoob/Goodreads) |
 | Platform | **Mobile-first web**, installable as a PWA |
 | Accounts | **Public** search and book pages; login only for alerts and lists |
@@ -48,7 +50,7 @@ The existing alert system **stays**. It becomes the retention feature
 ### Deliberately out of the MVP
 
 Shopping list (needs shipping cost per store, which is hard to get), ISBN scan,
-wishlist import, categories other than books, push/WhatsApp notifications,
+wishlist import, push/WhatsApp notifications,
 mobile app. (Migrating the logged-in area is Phase 5, right after the MVP.)
 
 ## 4. Architecture rules
@@ -117,7 +119,8 @@ Each phase ends with something usable or observable.
 | 4 | **Verdict + alerts** (done, see `phase-4-verdict-alerts.md`) | "Good price / wait" verdict; "warn me" button creates an alert on the book | **MVP usable** |
 | A | **AWS track** (study, runs alongside) | Design how the stack runs on AWS (e.g. Celery broker on SQS, maybe SNS, managed Postgres, scheduled container tasks) and move pieces over in small, cost-capped steps | Planned in its own session before any resource is created; every step has a teardown |
 | 5 | **User area in Next.js** (done, see `phase-5-user-area.md`) | Sign in / sign up, "My alerts" (today's price vs target with a link to the product page, the verdict, notification history; pause, change price, delete), account. The Vite app becomes **admin-only** (non-admins are sent to the Next.js area; no "create user" in admin). Keyword alerts leave the user's screens (backend keeps them); Dashboard and Products leave the user's view | A user never sees the Vite app; everything a user does has the Garimpei look |
-| 6+ | **Later** | Plans and billing screens, shopping list, ISBN scan, wishlist import, more categories (a keyword may come back as a way to match offers to a product without a code, never as an alert type) | Prioritized when Phase 5 is done |
+| 6 | **Books only, catalog on demand** (see `phase-6-books-on-demand.md`) | Any book can be searched and enters the daily collection; cover chain; verdict wording; admin for the new model; keyword model retired | Searching a book outside the catalog shows store prices and starts its history; the admin shows the catalog and each store's collection |
+| 7+ | **Later** | Plans and billing screens, shopping list, ISBN scan, wishlist import | Prioritized when Phase 6 is done |
 
 Phases 1 and 2 have no visible UI. That is deliberate: history has to start
 accumulating before there is anything to show.

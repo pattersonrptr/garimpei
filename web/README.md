@@ -2,8 +2,7 @@
 
 The comparator people use: Next.js 16 (App Router, server-rendered) over the
 [backend](../backend/README.md) API, never the database. Part of
-[Garimpei](../README.md), a price comparator for Brazil; books are the first
-category. Routes and interface text are in Portuguese.
+[Garimpei](../README.md), a book price comparator for Brazil. Routes and interface text are in Portuguese.
 
 ## Pages
 

@@ -2,15 +2,15 @@
 
 > 🇺🇸 [Read in English](README.md)
 
-Um comparador de preços para o Brasil. Quando quero comprar algo,
-principalmente um livro, preciso abrir várias lojas, comparar novo e usado e
-adivinhar se o preço de hoje está bom. O Garimpei coloca ofertas novas e usadas
-lado a lado, guarda o histórico de preços, diz se o preço está bom agora e me
-manda um e-mail quando ele chega no valor que eu quero. Livros vêm primeiro
-porque o ISBN facilita saber que dois anúncios são o mesmo produto; o modelo é
-genérico, então outras categorias cabem depois. Toda mudança passa por testes,
-CI e um teste ponta a ponta no navegador antes de eu aprovar o merge. Próximos
-passos: o admin no site novo e a mudança para a AWS.
+Um comparador de preços de livros para o Brasil. Quando quero comprar um
+livro, preciso abrir várias lojas, comparar novo e usado e adivinhar se o preço
+de hoje está bom. O Garimpei coloca ofertas novas e usadas lado a lado, guarda
+o histórico de preços, diz se o preço está bom agora e me manda um e-mail
+quando ele chega no valor que eu quero. É só de livros, porque o ISBN facilita
+saber que dois anúncios são o mesmo livro. Toda mudança passa por testes, CI e
+um teste ponta a ponta no navegador antes de eu aprovar o merge. Próximos
+passos: qualquer livro pesquisável sob demanda, um admin para isso e a mudança
+para a AWS.
 
 **[Como eu trabalho com IA neste projeto →](docs/working-with-ai.md)**
 

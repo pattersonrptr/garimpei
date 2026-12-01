@@ -2,8 +2,8 @@
 
 FastAPI API behind the public site (`web/`), the admin (`frontend/`) and the
 collectors (`scrapers/`). PostgreSQL through SQLAlchemy and Alembic, JSON:API
-responses, JWT auth. Part of [Garimpei](../README.md), a price comparator for
-Brazil; books are the first category.
+responses, JWT auth. Part of [Garimpei](../README.md), a book price comparator
+for Brazil.
 
 ## What it does
 
