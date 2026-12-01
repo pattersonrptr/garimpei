@@ -245,9 +245,9 @@ class DailyLow:
 class VerdictStatus(StrEnum):
     """Is the current price a good one, judged against the book's history."""
 
-    GOOD = "good"  # at or below the usual low (25th percentile)
+    GOOD = "good"  # at or below the 25th percentile and past the margin
     NORMAL = "normal"
-    HIGH = "high"  # at or above the usual high (75th percentile): wait
+    HIGH = "high"  # at or above the 75th percentile and past the margin: wait
     LEARNING = "learning"  # not enough history yet
     NO_OFFER = "no_offer"  # nothing in stock in this condition
 
