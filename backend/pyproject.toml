@@ -144,6 +144,8 @@ exclude = [
 module = [
     "jose.*",
     "passlib.*",
+    "sendgrid",
+    "sendgrid.*",
 ]
 ignore_missing_imports = true
 
