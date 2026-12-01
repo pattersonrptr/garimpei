@@ -1,4 +1,5 @@
 import os
+from collections.abc import Mapping
 from configparser import ConfigParser
 
 from sqlalchemy import create_engine
@@ -13,7 +14,12 @@ def get_db_url_from_alembic_ini():
     return config.get("alembic", "sqlalchemy.url")
 
 
-db_url = get_db_url_from_alembic_ini()
+def database_url(environ: Mapping[str, str] = os.environ) -> str:
+    """DATABASE_URL when set; otherwise alembic.ini's local default."""
+    return environ.get("DATABASE_URL", "").strip() or get_db_url_from_alembic_ini()
+
+
+db_url = database_url()
 
 engine = create_engine(db_url)
 
