@@ -362,7 +362,7 @@ Found in the Celery quiz (Nov 25, 2026); the result backend was fixed in
    30-minute search lock; the daily collection 3h50 / 3h55, under its
    4-hour lock. A batch at its soft limit stops and saves what it scraped.
    Token requests time out after 10 s; a browser call gives up after 5 min.
-2. **One price point per product per day** (this PR): the rule decided on
+2. **One price point per product per day** #279: the rule decided on
    Nov 25, 2026 (the day's latest price replaces the earlier one), done now
    instead of waiting for `acks_late` or SQS: a search run twice in a day
    recorded the same price twice. The day turns at midnight in São Paulo
