@@ -1,6 +1,6 @@
 # Internationalization (i18n)
 
-The UI ships in **Português (Brasil)** (default) and **English**. It is built
+The [admin back office](../../README.md) ships in **Português (Brasil)** (default) and **English**. It is built
 with [i18next](https://www.i18next.com/) + [react-i18next](https://react.i18next.com/).
 
 ## Layout
@@ -14,13 +14,9 @@ src/i18n/
 └── locales/
     ├── pt-BR/        # source language: complete by definition, used as fallback
     │   ├── common.json     # layout, navigation, shared buttons and labels
-    │   ├── auth.json       # login and register
-    │   ├── landing.json    # public home page
-    │   ├── dashboard.json
-    │   ├── alerts.json
-    │   ├── products.json
-    │   ├── plans.json
-    │   └── admin.json      # admin dashboard, users, search configs, sites
+    │   ├── auth.json       # sign in and session
+    │   ├── products.json   # product list and detail
+    │   └── admin.json      # dashboard, users, search configs, source websites
     └── en/           # same files, same keys
 ```
 
@@ -48,10 +44,10 @@ in the language menu, and is picked automatically for browsers set to it.
 2. Use it in the component:
 
    ```tsx
-   const { t } = useTranslation('alerts')          // one namespace
-   t('toast.created')
+   const { t } = useTranslation('products')        // one namespace
+   t('toast.deleted')
    t('toast.bulkDeleted', { count: ids.length })   // plural
-   const { t } = useTranslation(['alerts', 'common'])
+   const { t } = useTranslation(['products', 'common'])
    t('common:actions.edit')                        // shared label
    ```
 
@@ -64,7 +60,11 @@ A key that does not exist in pt-BR is a TypeScript error (`npx tsc -b`).
   `en-US`, `en-GB`… resolve to `en`.
 - **Missing translation:** falls back to pt-BR.
 - **Numbers and dates** follow the active language (`src/lib/formatters.ts`).
-  Prices are always in Brazilian reais (BRL), because the marketplaces are
+  Prices are always in Brazilian reais (BRL), because the stores are
   Brazilian; only the formatting changes (`R$ 1.234,56` / `R$1,234.56`).
-- **Not translated here:** product data from the marketplaces, API error
-  messages (sent by the backend in English) and the alert emails (pt-BR).
+- **Not translated here:** product data from the stores, API error details (sent
+  by the backend in English) and the alert e-mails (pt-BR). The public site has
+  its own interface, in Portuguese only.
+
+A new namespace is also listed in `NAMESPACES` (`resources.ts`) and in
+`i18next.d.ts`.
