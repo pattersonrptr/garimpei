@@ -47,19 +47,19 @@ export function verdictText(verdict: Verdict): VerdictText {
   switch (verdict.status) {
     case "good":
       return {
-        title: "Bom preço",
+        title: "Abaixo do usual",
         detail: `${what}: entre os menores dos últimos 90 dias.`,
       };
     case "normal":
       return {
-        title: "Preço normal",
+        title: "Dentro do usual",
         detail: `${what}: dentro do usual dos últimos 90 dias (${formatPrice(
           verdict.p25,
         )} a ${formatPrice(verdict.p75)}).`,
       };
     case "high":
       return {
-        title: "Caro agora: vale esperar",
+        title: "Acima do usual: vale esperar",
         detail: `${what}: acima do usual. Nos últimos 90 dias já saiu por ${formatPrice(
           verdict.low,
         )}.`,

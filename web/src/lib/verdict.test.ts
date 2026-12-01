@@ -56,12 +56,13 @@ describe("secondaryVerdict", () => {
 });
 
 describe("verdictText", () => {
-  it("says good, normal and high in Portuguese", () => {
-    expect(verdictText(verdict({})).title).toBe("Bom preço");
+  it("names the comparison with the book's own history, not a judgment", () => {
+    expect(verdictText(verdict({})).title).toBe("Abaixo do usual");
     const normal = verdictText(verdict({ status: "normal", current: 40 }));
+    expect(normal.title).toBe("Dentro do usual");
     expect(plain(normal.detail)).toContain("R$ 34,75 a R$ 44,25");
     const high = verdictText(verdict({ status: "high", current: 49 }));
-    expect(high.title).toBe("Caro agora: vale esperar");
+    expect(high.title).toBe("Acima do usual: vale esperar");
     expect(plain(high.detail)).toContain("já saiu por R$ 30,00");
   });
 
@@ -73,7 +74,7 @@ describe("verdictText", () => {
 
   it("has a short form", () => {
     const fresh = verdict({ condition: "new", status: "normal", current: 80 });
-    expect(plain(verdictShort(fresh))).toBe("Novo por R$ 80,00: preço normal");
+    expect(plain(verdictShort(fresh))).toBe("Novo por R$ 80,00: dentro do usual");
   });
 });
 

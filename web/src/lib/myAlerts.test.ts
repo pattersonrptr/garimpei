@@ -105,8 +105,9 @@ describe("labels", () => {
   });
 
   it("shows a badge only for a judged price", () => {
-    expect(verdictBadge("good")).toEqual({ label: "Bom preço", tone: "good" });
-    expect(verdictBadge("high")?.tone).toBe("high");
+    expect(verdictBadge("good")).toEqual({ label: "Abaixo do usual", tone: "good" });
+    expect(verdictBadge("normal")).toEqual({ label: "Dentro do usual", tone: "normal" });
+    expect(verdictBadge("high")).toEqual({ label: "Acima do usual", tone: "high" });
     expect(verdictBadge("learning")).toBeNull();
     expect(verdictBadge(null)).toBeNull();
   });
