@@ -1,216 +1,94 @@
-# Product Tracker — Frontend
+# Garimpei — admin back office
 
-React + Vite + TypeScript frontend for the **Product Tracker** application.
-Tracks product prices over time and manages scraping configurations.
+The administrators' app: Vite, React, TypeScript and MUI over the
+[backend](../backend/README.md) API. Part of [Garimpei](../README.md), a price
+comparator for Brazil; books are the first category.
 
----
+Users never need it. Searching, product pages, alerts and the account live on the
+[public site](../web/README.md). Here, someone who signs in without
+administrator rights is sent to the site, and the old user addresses
+(`/register`, `/alertas/novo`) forward there.
 
-## Tech Stack
+## Pages
 
-| Layer | Technology |
+| Page | What an administrator does there |
 |---|---|
-| Build | [Vite](https://vitejs.dev/) 7 |
-| UI framework | React 19 + TypeScript 5 |
-| Component library | [MUI v6](https://mui.com/) (Material UI + DataGrid) |
-| Routing | React Router v6 |
-| HTTP client | Axios (with JWT interceptor + refresh queue) |
-| Charts | [Recharts](https://recharts.org/) |
-| Notifications | [Notistack](https://notistack.com/) |
-| Testing | Vitest + Testing Library |
-| Auth tokens | jwt-decode |
+| Admin dashboard | totals (users, products, alerts) and the latest scraper runs |
+| Products | fix or remove what a collector got wrong: filter, edit, delete (one or many); open a listing to see its price history |
+| Users | read-only for staff; superusers create, edit and delete |
+| Search configs | the saved searches the keyword scrapers run |
+| Source websites | the stores, and whether each one is active |
 
----
+The interface comes in Brazilian Portuguese (default) and English. A new
+language needs no code changes: see [`src/i18n/`](src/i18n/README.md).
 
-## Features
-
-### Authentication
-- **Login** — JWT-based authentication with automatic token refresh
-- **Register** — Public self-registration form (username, email, password)
-- **Logout** — Confirmation dialog before signing out
-- **Session expiry** — Automatic redirect to login on token expiry
-
-### Products
-- Server-side paginated and sortable DataGrid
-- **Filter toolbar** — filter by title, condition, and availability
-- **Inline edit modal** — edit title, URL, condition, availability, seller, description
-- **Bulk delete** — select multiple rows with checkboxes and delete in one click
-- Page size selector: 10 / 25 / 50 / 100
-- View detailed price history per product
-
-### Search Configurations
-- Server-side paginated DataGrid
-- **Create / edit modal** — search term, frequency, preferred time, active toggle, multi-select source websites
-- **Delete** with confirmation dialog
-- **Bulk delete** with checkboxes
-
-### Source Websites
-- Server-side paginated DataGrid
-- **Create / edit modal** — name, base URL, active toggle
-- **Delete** with confirmation dialog
-- **Bulk delete** with checkboxes
-
-### Users _(staff / superuser only)_
-- Accessible only to users with `is_staff` or `is_superuser` flag (shown in sidebar)
-- Staff: read-only view (username, email, flags, created date)
-- Superuser: full CRUD — create users, edit flags, delete with confirmation, **bulk delete**
-
----
-
-### Languages
-
-Portuguese (Brazil, default) and English, with a language menu in the header. Adding a language needs no code changes: see [`src/i18n/README.md`](src/i18n/README.md).
-
-## Architecture
+## Layout
 
 ```
 src/
-├── api/
-│   ├── client.ts          # Axios instance — JWT interceptors, token refresh queue
-│   ├── endpoints.ts       # All API URL constants in one place
-│   └── jsonapi.ts         # JSON:API helpers (unwrapSingle, unwrapCollection, wrapPayload)
-├── services/              # One file per resource — maps API <-> domain types
-│   ├── authService.ts
-│   ├── userService.ts
-│   ├── productService.ts
-│   ├── priceHistoryService.ts
-│   ├── searchConfigService.ts
-│   └── sourceWebsiteService.ts
-├── hooks/                 # Reusable React hooks built on top of services
-│   ├── usePaginatedResource.ts   # Generic paginated list hook
-│   └── useProductDetails.ts
-├── context/
-│   └── AuthContext.tsx    # Auth state — exposes useAuth() with isStaff, isSuperuser, userId, username
-├── components/
-│   ├── common/            # Shared UI: ConfirmationDialog, GenericFormModal, PageHeader
-│   └── layout/            # App shell: AppLayout, Header, Sidebar, Footer
-├── pages/                 # One file per route
-│   ├── LoginPage.tsx
-│   ├── RegisterPage.tsx
-│   ├── ProductsPage.tsx
-│   ├── ProductDetailPage.tsx
-│   ├── SearchConfigsPage.tsx
-│   ├── SourceWebsitesPage.tsx
-│   └── UsersPage.tsx
-├── router/
-│   └── index.tsx          # Route definitions + RequireAuth guard
-├── types/                 # Shared TypeScript interfaces (barrel-exported from index.ts)
-├── lib/
-│   ├── logger.ts          # Structured logger (suppresses debug in production)
-│   └── formatters.ts      # Date and currency formatters
-└── tests/
-    ├── setup.ts
-    └── unit/              # Unit tests mirroring src/ structure
+  pages/          one file per route
+  router/         routes and the administrator guard
+  context/        sign-in state, read from the JWT
+  services/       one per API resource: JSON:API in, app types out
+  api/            Axios client (token refresh), endpoints, JSON:API helpers
+  hooks/          paginated lists, product details
+  components/     layout and shared dialogs
+  lib/            formatters, errors, links to the public site
+  i18n/           translations
+  types/          shared TypeScript types
+  tests/unit/     Vitest + Testing Library
+e2e/              Playwright suite for the whole stack
 ```
 
-Data flow: `pages` -> `hooks` -> `services` -> `api/client` -> backend
+Data goes from pages to services (some through a hook), and from services to the
+API client.
 
----
+## Run
 
-## Prerequisites
-
-- Node.js >= 18
-- npm >= 9
-- The [product-tracker backend](../product-tracker) running on `http://localhost:8000`
-
----
-
-## Setup
+With the whole stack, from the repository root:
 
 ```bash
-# 1. Install dependencies
-npm install
-
-# 2. Configure the API base URL
-cp .env.example .env
-# Edit .env if your backend runs on a different address
-
-# 3. Start the dev server
-npm run dev
+docker compose up -d --build frontend    # admin on http://localhost (port 80)
 ```
 
-The app will be available at `http://localhost:5173`.
+It also restarts the API, so wait for `:8000` before using it.
 
----
+For hot reload, with the API already running, from `frontend/`:
 
-## Environment Variables
+```bash
+npm ci
+npm run dev                              # http://localhost:5173
+```
 
-| Variable | Default | Description |
+Both addresses default to the local stack. Vite reads them at **build time**:
+
+| Variable | Default | What it is |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:8000` | Backend API base URL |
+| `VITE_API_BASE_URL` | `http://localhost:8000` | backend API |
+| `VITE_SITE_URL` | `http://localhost:3000` | public site, where non-administrators go |
 
----
+## Verify
 
-## Available Scripts
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start Vite dev server with HMR |
-| `npm run build` | TypeScript check + production build (outputs to `dist/`) |
-| `npm run preview` | Preview the production build locally |
-| `npm test` | Run all unit tests once |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run test:coverage` | Run tests and generate coverage report |
-
----
-
-## Running Tests
+From `frontend/`:
 
 ```bash
-npm test
+npm run lint
+npm test             # ~80 unit tests
+npx tsc -b           # type check
 ```
 
-Coverage report is generated in `coverage/` as HTML and LCOV.
+## End to end
+
+The Playwright suite in `e2e/` covers the whole product, the public site
+included, against the local `docker compose` stack. E-mails land in Mailpit
+(`http://localhost:8026`).
 
 ```bash
-npm run test:coverage
-open coverage/index.html
+npx playwright install chromium          # once
+npx playwright test --project=chromium
 ```
 
----
-
-## Docker
-
-### With Docker Compose (recommended)
-
-```bash
-# Start (builds the image automatically, serves on port 80)
-docker compose up --build
-
-# Use a custom backend URL
-VITE_API_BASE_URL=https://api.mysite.com docker compose up --build
-
-# Run in the background
-docker compose up -d --build
-
-# Stop
-docker compose down
-```
-
-### Manual Docker build
-
-```bash
-# Build the image
-docker build -t product-tracker-front .
-
-# Run (serves on port 80)
-docker run -p 80:80 product-tracker-front
-
-# Pass a custom API URL at build time
-docker build --build-arg VITE_API_BASE_URL=https://api.mysite.com -t product-tracker-front .
-```
-
----
-
-## API Contract
-
-All backend responses follow the [JSON:API](https://jsonapi.org/) specification:
-
-```json
-// Single resource
-{ "data": { "id": "1", "type": "product", "attributes": { ... } } }
-
-// Collection
-{ "data": [ ... ], "meta": { "total": 42 } }
-```
-
-The `src/api/jsonapi.ts` helpers handle unwrapping automatically — services always return plain domain objects.
+It signs in with the `E2E_ADMIN_*` (a superuser) and `E2E_USER_*` (a regular
+user) accounts, read from the environment or the root `.env`.
+`E2E_CHANNEL=chrome` or `msedge` uses an installed browser. The READMEs' media
+comes from the same setup: `MEDIA=1 npx playwright test --project=media`.
