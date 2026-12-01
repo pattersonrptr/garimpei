@@ -70,6 +70,9 @@ jobs:
             src/app/alerts/persistence/owners.py \
             src/app/alerts/persistence/mailer.py \
             src/app/infrastructure/services/email_service.py \
+            src/app/web/middleware.py \
+            src/app/web/errors.py \
+            src/app/web/routers.py \
             src/app/alerts/persistence/keyword_searches.py \
             src/app/alerts/persistence/listings.py \
             src/app/alerts/persistence/listing_scope.py \

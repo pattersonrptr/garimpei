@@ -22,9 +22,9 @@ import os
 from fastapi import FastAPI
 
 from src.app.composition import compose
-from src.app.interfaces.http.setup.exception_handlers import setup_exception_handlers
-from src.app.interfaces.http.setup.middleware import setup_middleware
-from src.app.interfaces.http.setup.routers import setup_routers
+from src.app.web.errors import setup_exception_handlers
+from src.app.web.middleware import setup_middleware
+from src.app.web.routers import setup_routers
 from src.config import settings
 
 # ============================================================================
@@ -59,7 +59,7 @@ app = FastAPI(
 # ============================================================================
 # MIDDLEWARE SETUP
 # ============================================================================
-# Register middleware in correct order (see setup/middleware.py for execution order)
+# Register middleware in correct order (see src/app/web/middleware.py for execution order)
 setup_middleware(app)
 
 # ============================================================================

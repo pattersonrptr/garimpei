@@ -2,7 +2,7 @@
 
 They pin what the app-wide HTTP setup does today (CORS, the JSON:API error
 handlers and the request log), so the shared-infrastructure refactor can
-prove it changed nothing. The shell lives in ``src/app/interfaces/http``.
+prove it changed nothing. The shell lives in ``src/app/web``.
 """
 
 import asyncio
@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from src.app.catalog.http.book_controller import get_book_catalog
-from src.app.interfaces.http.middleware.error_handlers import handle_http_exception
+from src.app.web.errors import handle_http_exception
 from src.main import app
 
 JSONAPI = "application/vnd.api+json"
