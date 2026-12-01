@@ -29,10 +29,10 @@ def test_new_hashes_are_salted_bcrypt():
 def test_only_the_first_72_bytes_of_a_long_password_count_as_before():
     """bcrypt reads 72 bytes; passlib cut the rest, so people with longer
     passwords keep signing in. Newer bcrypt refuses them instead of cutting."""
-    long = "ç" * 50  # 100 bytes in UTF-8
-    hashed = hash_password(long)
-    assert verify_password(long, hashed)
-    assert verify_password(long.encode()[:72].decode(errors="ignore") + "ç", hashed)
+    hashed = hash_password("a" * 72 + "tail one")
+    assert verify_password("a" * 72 + "tail one", hashed)
+    assert verify_password("a" * 72 + "another tail", hashed)
+    assert verify_password("ç" * 50, hash_password("ç" * 50))  # 100 bytes
 
 
 def test_a_damaged_hash_matches_nothing_instead_of_failing():
