@@ -1,3 +1,11 @@
+"""Loads every ORM model on the first import of ``src.app``.
+
+SQLAlchemy resolves relationships between modules by class name, so every
+model must be imported before the first query; Alembic's ``env.py`` and
+``Base.metadata.create_all`` in the tests rely on it too. This is the one
+registry of models.
+"""
+
 from src.app.accounts.persistence.models import User  # noqa: F401
 from src.app.alerts.persistence.models import (
     NotificationLog,  # noqa: F401

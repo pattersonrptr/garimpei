@@ -22,9 +22,6 @@ import os
 from fastapi import FastAPI
 
 from src.app.composition import compose
-from src.app.infrastructure.database import (
-    models,  # noqa: F401 - Ensure models are loaded
-)
 from src.app.interfaces.http.setup.exception_handlers import setup_exception_handlers
 from src.app.interfaces.http.setup.middleware import setup_middleware
 from src.app.interfaces.http.setup.routers import setup_routers

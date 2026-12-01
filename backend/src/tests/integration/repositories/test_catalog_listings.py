@@ -25,7 +25,6 @@ from src.app.catalog.persistence.models import Product as ProductModel
 from src.app.catalog.persistence.repositories import CanonicalProductRepository
 
 # Import all models to register with Base.metadata
-from src.app.infrastructure.database import models  # noqa: F401
 from src.app.infrastructure.database_config import Base
 from src.app.stores.persistence.models import Store as StoreModel
 
