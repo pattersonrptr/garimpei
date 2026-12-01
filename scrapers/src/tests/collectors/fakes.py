@@ -8,6 +8,7 @@ from src.collectors.ports import (
     OfferSink,
     OfferSource,
     PageFetcher,
+    StoreDirectory,
     StoreRunLog,
     StoreRunState,
 )
@@ -79,3 +80,15 @@ class InMemoryRunLog(StoreRunLog):
 
     def save(self, store_name, state):
         self.states[store_name] = state
+
+
+class StoreSwitches(StoreDirectory):
+    """Every store is on unless listed as off; or the backend is down."""
+
+    def __init__(self, off=(), error=None):
+        self.off, self.error = set(off), error
+
+    def is_active(self, store_name):
+        if self.error:
+            raise self.error
+        return store_name not in self.off

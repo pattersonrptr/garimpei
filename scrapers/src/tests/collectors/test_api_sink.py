@@ -1,6 +1,10 @@
 import pytest
 
-from src.collectors.api_sink import ApiCollectionQueue, ApiOfferSink
+from src.collectors.api_sink import (
+    ApiCollectionQueue,
+    ApiOfferSink,
+    ApiStoreDirectory,
+)
 from src.collectors.offers import CollectedOffer
 
 
@@ -143,3 +147,30 @@ def test_the_queue_logs_in_again_when_the_token_expired():
 
     assert len(queue.isbns_for("x")) == 2
     assert [auth for _, _, auth in session.calls] == ["Bearer old", "Bearer new"]
+
+
+class StoreSession:
+    """Answers GET /source-websites/name/<name> with the store's switch."""
+
+    def __init__(self, is_active):
+        self.headers, self.calls, self.is_active = {}, [], is_active
+
+    def get(self, url, timeout):
+        self.calls.append(url)
+        body = {
+            "data": {
+                "id": "6",
+                "type": "source_websites",
+                "attributes": {"name": "martins_fontes", "is_active": self.is_active},
+            }
+        }
+        return FakeResponse(200, body)
+
+
+@pytest.mark.parametrize("switch", [True, False])
+def test_the_store_directory_reads_the_admin_switch(switch):
+    session = StoreSession(is_active=switch)
+    stores = ApiStoreDirectory("http://api/", tokens("t1"), session=session)
+
+    assert stores.is_active("martins_fontes") is switch
+    assert session.calls == ["http://api/source-websites/name/martins_fontes"]

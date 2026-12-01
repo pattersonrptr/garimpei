@@ -12,6 +12,7 @@ from src.tests.collectors.fakes import (
     InMemoryRunLog,
     RecordingSink,
     ScriptedSource,
+    StoreSwitches,
 )
 
 TODAY = date(2026, 11, 10)
@@ -182,3 +183,48 @@ def test_each_store_has_its_own_state():
 
     assert [o.status for o in outcomes] == ["blocked", "collected"]
     assert log.get("fine").last_blocked is None
+
+
+def collect(source, run_log, stores):
+    (outcome,) = CollectDaily(
+        [source],
+        FixedQueue(["A"]),
+        RecordingSink(),
+        run_log,
+        TODAY,
+        stores=stores,
+    ).execute()
+    return outcome
+
+
+def test_a_store_switched_off_in_the_admin_is_not_collected():
+    source = ScriptedSource({"A": [offer("A")]})
+    log = InMemoryRunLog()
+
+    outcome = collect(source, log, StoreSwitches(off=[STORE]))
+
+    assert outcome.status == "inactive"
+    assert source.asked == []
+    assert log.get(STORE) == StoreRunState()
+
+
+def test_a_store_switched_back_on_is_collected_the_same_day():
+    source = ScriptedSource({"A": [offer("A")]})
+    log = InMemoryRunLog()
+    collect(source, log, StoreSwitches(off=[STORE]))
+
+    outcome = collect(source, log, StoreSwitches())
+
+    assert outcome.status == "collected"
+    assert source.asked == ["A"]
+
+
+def test_a_switch_the_backend_cannot_give_leaves_the_store_for_next_hour():
+    source = ScriptedSource({"A": [offer("A")]})
+    log = InMemoryRunLog()
+
+    outcome = collect(source, log, StoreSwitches(error=ConnectionError("refused")))
+
+    assert outcome.status == "failed"
+    assert source.asked == []
+    assert log.get(STORE) == StoreRunState()
