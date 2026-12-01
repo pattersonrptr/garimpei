@@ -23,7 +23,7 @@ from getpass import getpass
 
 from sqlalchemy.orm import Session
 
-from src.app.accounts.adapters.passwords import pwd_context
+from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.persistence.repositories import UserRepository
 from src.app.infrastructure.database_config import SessionLocal
@@ -85,7 +85,7 @@ def create_superuser_user(
                 raise ValueError(f"Email '{email}' already exists!")
 
         # Hash password
-        hashed_password = pwd_context.hash(password)
+        hashed_password = hash_password(password)
 
         # Create superuser entity
         superuser = UserEntity(

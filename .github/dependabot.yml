@@ -8,10 +8,6 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     ignore:
-      # passlib (unmaintained) breaks with bcrypt 5 (#141). Remove once
-      # passlib is replaced.
-      - dependency-name: bcrypt
-        versions: [">=5"]
       # SQLAlchemy 2.1 defaults postgresql:// to psycopg 3; we use psycopg2
       # (#139). Remove once the driver is switched.
       - dependency-name: sqlalchemy

@@ -7,7 +7,7 @@ from jose import JWTError
 from sqlalchemy.orm import Session
 
 from src.app.accounts import wiring
-from src.app.accounts.adapters.passwords import pwd_context
+from src.app.accounts.adapters.passwords import hash_password, verify_password
 from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.http.auth import get_current_active_user
 from src.app.accounts.http.auth_presenter import AuthPresenter
@@ -40,10 +40,6 @@ logger = get_logger(__name__)
 
 def get_user_repository(db: Session = Depends(get_db)) -> UserRepositoryInterface:
     return wiring.users(db)
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
 
 
 @auth_router.post("/login", response_model=TokenResponse)
@@ -234,7 +230,7 @@ async def register(
             media_type="application/vnd.api+json",
         )
 
-    hashed_password = pwd_context.hash(user_in.data.attributes.password)
+    hashed_password = hash_password(user_in.data.attributes.password)
     use_case = CreateUserUseCase(user_repo)
     created_user = use_case.execute(
         user_in.data.attributes.to_new_user(), hashed_password
@@ -294,7 +290,7 @@ async def change_password(
 
     user_repo.update(
         user.id,
-        replace(user, hashed_password=pwd_context.hash(attrs.new_password)),
+        replace(user, hashed_password=hash_password(attrs.new_password)),
     )
     logger.info(
         "Password changed",

@@ -12,10 +12,11 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
-from passlib.context import CryptContext
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+
+from src.app.accounts.adapters.passwords import hash_password
 
 # Disable file logging for tests
 os.environ["ENABLE_FILE_LOGGING"] = "false"
@@ -52,7 +53,6 @@ from src.app.stores.persistence.models import Store as StoreModel  # noqa: F401
 from src.main import app
 
 # Password hashing context (same as in use_cases)
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 # ============================================================================
@@ -145,7 +145,7 @@ def sample_user(test_db):
     user = User(
         username="testuser",
         email="test@example.com",
-        hashed_password=pwd_context.hash("Test@1234"),
+        hashed_password=hash_password("Test@1234"),
         is_superuser=False,
         is_active=True,
     )
@@ -169,7 +169,7 @@ def sample_superuser(test_db):
     user = User(
         username="admin",
         email="admin@example.com",
-        hashed_password=pwd_context.hash("Admin@1234"),
+        hashed_password=hash_password("Admin@1234"),
         is_superuser=True,
         is_active=True,
     )
@@ -258,7 +258,7 @@ def sample_staff_user(test_db):
     user = User(
         username="staffuser",
         email="staff@example.com",
-        hashed_password=pwd_context.hash("Staff@1234"),
+        hashed_password=hash_password("Staff@1234"),
         is_superuser=False,
         is_staff=True,
         is_active=True,
