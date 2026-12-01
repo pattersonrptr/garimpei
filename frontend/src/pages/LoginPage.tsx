@@ -66,7 +66,7 @@ export function LoginPage() {
       </Box>
       <Paper sx={{ p: 4, width: '100%', maxWidth: 400 }}>
         <Typography variant="h5" fontWeight={700} gutterBottom textAlign="center">
-          🏴‍☠️ Garimpei
+          Garimpei
         </Typography>
         <Typography
           variant="body2"

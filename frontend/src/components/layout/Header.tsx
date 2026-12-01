@@ -39,7 +39,10 @@ export function Header({ onMenuClick }: HeaderProps) {
           </IconButton>
 
           <Typography variant="h6" component="div" sx={{ flexGrow: 1, fontWeight: 700 }}>
-            🏴‍☠️ Garimpei
+            Garimpei{' '}
+            <Typography component="span" sx={{ fontWeight: 500, fontSize: '0.9rem', opacity: 0.75 }}>
+              admin
+            </Typography>
           </Typography>
 
           <LanguageSwitcher />
