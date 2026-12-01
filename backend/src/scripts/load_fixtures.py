@@ -5,13 +5,13 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from src.app.accounts.persistence.models import User
 from src.app.billing.persistence.models import Plan
 from src.app.catalog.persistence.models import PriceHistory, Product
-from src.app.fixtures.fixtures import get_fixtures
 from src.app.infrastructure.database_config import SessionLocal
 from src.app.searches.persistence.models import (
     SavedSearch,
     search_config_source_website,
 )
 from src.app.stores.persistence.models import Store as StoreModel
+from src.scripts.fixtures import get_fixtures
 
 FIXTURE_DEPENDENCIES = {
     "all": [

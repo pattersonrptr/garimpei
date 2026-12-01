@@ -1,6 +1,6 @@
 """SearchDispatcher over the Celery client (the scrapers' queue)."""
 
-from src.app.infrastructure.celery_client import dispatch_scraper_search
+from src.app.searches.adapters.celery_client import dispatch_scraper_search
 from src.app.searches.ports import SearchDispatcher
 
 

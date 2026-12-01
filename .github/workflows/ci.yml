@@ -122,6 +122,7 @@ jobs:
             src/app/searches/adapters/plan_limits.py \
             src/app/searches/adapters/dispatcher.py \
             src/app/searches/adapters/stores.py \
+            src/app/searches/adapters/celery_client.py \
             src/app/searches/http/saved_search_schema.py \
             src/app/searches/http/search_run_schema.py \
             src/app/searches/http/saved_search_presenter.py \
