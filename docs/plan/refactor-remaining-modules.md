@@ -75,6 +75,7 @@ characterization tests first, in their own PR, reviewed by the author.
 | E-mail slice 1: content moves to alerts | #270 | Feature Envy → Move Function | `infrastructure/services/price_alert_email.py` → `alerts/email_content.py`: the alert e-mail's content is about alerts and built from alerts' text helpers. The two e-mail services import it from there. Test diff (approved in advance, Nov 29, 2026): the import line in `test_email_service.py`; no assertion changed. No red, as for any move with unchanged tests. `email_content.py` joins the blocking mypy step |
 | E-mail slice 2: alerts picks its own mailer | #271 | Inappropriate Intimacy → Move Function | `alerts.wiring.alert_mailer()` is the one place that builds the alert mailer over the `EMAIL_BACKEND` service; alerts' controller, its wiring functions and `CatalogAlertChecks` take no e-mail argument, and catalog's `PriceAlertChecks` factory takes only the session, so catalog no longer knows e-mail. Slices 2 and 3 swapped (author, Nov 30, 2026). Test diff approved by the author (Nov 30, 2026): five e2e fixtures patch `alert_mailer` instead of overriding `get_email_service` and return `MailResult`; no assertion changed. Red was an `AttributeError` (the new name did not exist), as for a move |
 | E-mail slice 3: generic transport; the old interface goes | #272 | Feature Envy → Move Function + Remove Dead Code | `EmailSender.send(to, subject, text, html) -> SendResult` in `infrastructure/services/email_service.py`, implemented by `SendGridEmailSender` (HTML part only, as before) and `SmtpEmailSender`; they no longer know the alert, and infrastructure no longer imports alerts. Alerts' `EmailSenderMailer` builds the e-mail from `email_content.py` and the rate limit that `alert_mailer()` reads from the settings, then calls the sender from `get_email_sender()` (was `get_email_service`). `interfaces/services/` is gone (`EmailServiceInterface`, `EmailResult`). Test diff approved in advance by the author (Nov 30, 2026): the characterization tests call the senders with a message for status codes and go through the adapter for content (same expected subject, headers, parts and outcomes; the rate-limit test goes through `alert_mailer()`); the adapter test checks the sender gets the owner, the subject and both parts; the factory tests use the new names; unit fakes return `MailResult`. Red was an `ImportError` (the new names did not exist). `email_service.py` joins the blocking mypy step (`sendgrid` has no stubs: ignored like `jose`). Checked live: an alert e-mail through `alert_mailer()` reached Mailpit. E-MAIL MODULE DONE |
+| Characterization tests for the HTTP shell, and the shared infrastructure plan | (this PR) | — | Before the shell leaves `interfaces/http`. 10 e2e tests in `test_http_shell_characterization.py`: CORS (known local front ends with credentials; an unknown origin 400 without `allow-origin`), validation errors (JSON:API pointers to `/data/attributes/<field>` and `/query/limit`, detail text), HTTP errors (a plain 401 becomes `HTTP_ERROR`; a JSON:API detail passes through), an unhandled exception (500 `INTERNAL_ERROR`, message not leaked) and the request log (INFO request, ERROR for a 4xx). 16 mutations: these tests kill 15; M16 (removing the JSON:API content-type middleware) survives because that middleware has no effect (see slice 1). The run against the existing suite was stopped early to save time (about 7 minutes per surviving mutation), so this PR does not say which of the 15 it already killed. Approved by the author (Nov 30, 2026). Plan: see *Shared infrastructure plan* |
 
 ## Accounts module plan
 
@@ -309,6 +310,44 @@ Left as they are: the content is Portuguese and the alert's, so it does not
 become a template engine (YAGNI); there is no second kind of e-mail to
 justify one. Settings (`EMAIL_BACKEND`, SMTP, SendGrid) stay where they are;
 the shared-infrastructure block decides where `infrastructure` itself ends.
+
+## Shared infrastructure plan
+
+Decided by the author (Nov 30, 2026). What is left outside the domain
+modules is the HTTP shell (`interfaces/http/`: CORS, the request log, the
+JSON:API error handlers, router registration and a package that only
+re-exports every module's router), technical pieces (`infrastructure/`:
+database session and `Base`, `text_match`, the Celery client, the e-mail
+sender), development fixtures and dead code. The characterization tests
+(this PR) pin the shell. One PR per slice, behavior unchanged:
+
+1. **Remove Dead Code**: the JSON:API content-type middleware (it sets
+   `response.media_type` after the headers are built, so it changes nothing;
+   the `vnd.api+json` header comes from the presenters and the error
+   handlers; mutation M16 survives because of that), the empty packages
+   (`entities/`, `interfaces/repositories/`, `interfaces/http/presenters/`,
+   `interfaces/http/schemas/`, `infrastructure/repositories/`) and the
+   duplicate model registry `infrastructure/database/models/` (`src/app/__init__.py`
+   already loads every model; `main.py` and one integration test import the
+   duplicate). Test diff: that test's import line.
+2. **The HTTP shell becomes the `web` module** (Move Function; Middle Man:
+   `interfaces/http/controllers/__init__.py` only re-exports routers):
+   `src/app/web/` with `middleware.py` (CORS and the request log),
+   `errors.py` (the JSON:API handlers) and `routers.py` (every module's
+   router, imported directly). `interfaces/` is gone. Test diff: the import
+   of `handle_http_exception` in the characterization tests.
+3. **Leftovers find their owners** (Move Function): `celery_client.py` →
+   `searches/adapters/` (searches is its only user; the tests patch
+   `searches.adapters.dispatcher.dispatch_scraper_search`, which stays);
+   `fixtures/fixtures.py` → `src/scripts/` (only `load_fixtures.py` uses it);
+   `main.py`'s stale docstring ("Product Tracker", old layers). No test
+   change. `AGENTS.md`, `backend/README.md` and
+   `docs/architecture/screaming-layout.md` stop listing the old layer folders.
+
+Left as it is (author, Nov 30, 2026): `infrastructure/` is the shared
+technical kernel: `database_config.py` (about 30 imports, moving it buys
+nothing), `database/text_match.py` (a migration already on `main` imports
+it, so its path cannot change) and `services/email_service.py`.
 
 ## Queue
 
