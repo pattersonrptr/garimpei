@@ -171,6 +171,8 @@ question. The loader is idempotent and reports ISBNs it could not load.
 5. **Scraping rule:** store only price, link, condition, availability, store and
    seller city. Title, authors and cover come from book metadata (BrasilAPI), not
    from stores. Slow pace, one page at a time.
+   *Changed Dec 1, 2026:* the store's image link is the third cover source,
+   after BrasilAPI and Open Library (`phase-6-books-on-demand.md`, decision 7).
 6. **Affiliate accounts:** none yet, and not needed until the public pages are
    live (Phases 3 and 4).
 

@@ -3,10 +3,12 @@
 Read by any agent that supports `AGENTS.md` (Codex, Copilot, Cursor, …).
 Claude Code reads it through `CLAUDE.md`, which imports this file.
 
-Garimpei is a **general price comparator** for Brazil: new and used offers
-side by side, a "good price / wait" verdict, and alerts. **Books are only the
-first category**; names and screens stay generic (product, user), never
-"reader". No commercial launch is planned yet: the goal is a product that
+Garimpei is a **book price comparator** for Brazil: new and used offers
+side by side, a verdict against the book's price history, and alerts.
+**Books only** (decided Dec 1, 2026, `docs/plan/phase-6-books-on-demand.md`):
+do not plan or build other categories. The catalog model stays generic
+(`category`, `attributes`, `product_identifiers`); do not rewrite or rename
+it either. No commercial launch is planned yet: the goal is a product that
 works for the author first and is ready for other users.
 
 The author decides product and architecture; the agent proposes, implements

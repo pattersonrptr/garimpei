@@ -2,6 +2,9 @@
 
 Decision record, Nov 2026 (price comparator plan, Phase 1b).
 
+> Dec 1, 2026: Garimpei is books only (`docs/plan/phase-6-books-on-demand.md`).
+> The generic model below stays as it is; no other category is planned.
+
 ## Model
 
 ```text

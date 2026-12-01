@@ -2,15 +2,14 @@
 
 > 🇧🇷 [Leia em português](README.pt-BR.md)
 
-A price comparator for Brazil. When I want to buy something, especially a book,
-I have to open several stores, compare new and used, and guess whether today's
-price is good. Garimpei puts new and used offers side by side, keeps the price
-history, says whether the price is good right now, and e-mails me when it
-reaches the value I want. Books come first because the ISBN makes it easy to
-know two listings are the same product; the model is generic, so other
-categories fit later. Every change goes through tests, CI and an end-to-end run
-in the browser before I approve the merge. Next: the admin on the new site, and
-moving to AWS.
+A book price comparator for Brazil. When I want to buy a book, I have to open
+several stores, compare new and used, and guess whether today's price is good.
+Garimpei puts new and used offers side by side, keeps the price history, says
+whether the price is good right now, and e-mails me when it reaches the value I
+want. It is about books only, because the ISBN makes it easy to know two
+listings are the same book. Every change goes through tests, CI and an
+end-to-end run in the browser before I approve the merge. Next: any book
+searchable on demand, an admin for it, and moving to AWS.
 
 **[How I work with AI on this project →](docs/working-with-ai.en.md)**
 

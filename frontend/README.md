@@ -1,8 +1,8 @@
 # Garimpei — admin back office
 
 The administrators' app: Vite, React, TypeScript and MUI over the
-[backend](../backend/README.md) API. Part of [Garimpei](../README.md), a price
-comparator for Brazil; books are the first category.
+[backend](../backend/README.md) API. Part of [Garimpei](../README.md), a book
+price comparator for Brazil.
 
 Users never need it. Searching, product pages, alerts and the account live on the
 [public site](../web/README.md). Here, someone who signs in without

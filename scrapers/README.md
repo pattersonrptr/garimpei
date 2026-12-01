@@ -2,8 +2,8 @@
 
 Celery workers that look up offers in stores and post them to the
 [backend](../backend/README.md). They only talk to it over HTTP and never touch
-the database. Part of [Garimpei](../README.md), a price comparator for Brazil;
-books are the first category.
+the database. Part of [Garimpei](../README.md), a book price comparator for
+Brazil.
 
 ## Two ways of collecting
 
