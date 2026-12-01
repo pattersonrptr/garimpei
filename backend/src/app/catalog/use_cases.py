@@ -15,6 +15,7 @@ from src.app.catalog.entities import (
     ProductListFilters,
     QueuedProduct,
     StaleProductsCleanup,
+    same_price_day,
 )
 from src.app.catalog.entities import PriceHistory as PriceHistoryEntity
 from src.app.catalog.entities import Product as ProductEntity
@@ -255,12 +256,31 @@ class DeleteProductUseCase:
 
 
 class CreatePriceHistoryUseCase:
-    """Record a new price entry for a product."""
+    """Record a product's price: one point per day, the day's latest price
+    replacing an earlier one (see same_price_day)."""
 
-    def __init__(self, price_history_repo: PriceHistoryRepositoryInterface):
+    def __init__(
+        self,
+        price_history_repo: PriceHistoryRepositoryInterface,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ):
         self.price_history_repo = price_history_repo
+        self.clock = clock
 
     def execute(self, price_history: PriceHistoryEntity) -> PriceHistoryEntity:
+        now = self.clock()
+        latest = self.price_history_repo.get_latest_by_product_id(
+            price_history.product_id
+        )
+        if (
+            latest is not None
+            and latest.id is not None
+            and same_price_day(latest.created_at, now)
+        ):
+            latest.price = price_history.price
+            latest.created_at = now
+            return self.price_history_repo.update(latest)
+        price_history.created_at = now
         return self.price_history_repo.create(price_history)
 
 
@@ -438,10 +458,8 @@ _OFFER_TITLE_MAX = 255
 
 class IngestOfferUseCase:
     """Record one offer for a book: find or create the book, upsert the offer by
-    URL, and add a price-history point.
-
-    Every call adds a point, so a collector that checks once a day builds one
-    point per offer per day.
+    URL, and record its price (one point per offer per day, see
+    CreatePriceHistoryUseCase).
     """
 
     def __init__(
@@ -449,7 +467,9 @@ class IngestOfferUseCase:
         get_book: GetOrCreateBookByIsbnUseCase,
         offers: ProductRepositoryInterface,
         prices: PriceHistoryRepositoryInterface,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
+        self.clock = clock
         self.get_book = get_book
         self.offers = offers
         self.prices = prices
@@ -495,7 +515,7 @@ class IngestOfferUseCase:
             )
             created = True
 
-        point = self.prices.create(
+        point = CreatePriceHistoryUseCase(self.prices, self.clock).execute(
             PriceHistoryEntity(product_id=offer.id, price=offer_in.price)
         )
         offer.current_price = offer_in.price

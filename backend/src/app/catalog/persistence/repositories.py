@@ -41,6 +41,13 @@ from src.app.infrastructure.database.text_match import fold_text, title_contains
 from src.app.stores.persistence.models import Store as StoreModel
 
 
+def _as_naive_utc(moment: datetime) -> datetime:
+    """Timestamps are stored as naive UTC."""
+    if moment.tzinfo is None:
+        return moment
+    return moment.astimezone(UTC).replace(tzinfo=None)
+
+
 def _as_utc(moment: datetime | None) -> datetime | None:
     """Timestamps are stored as naive UTC; give them their zone back so an API
     client can tell how long ago they were."""
@@ -379,11 +386,29 @@ class PriceHistoryRepository(PriceHistoryRepositoryInterface):
         db_price_history = PriceHistoryModel(
             product_id=price_history.product_id,
             price=price_history.price,
+            created_at=_as_naive_utc(price_history.created_at),
         )
         self.db.add(db_price_history)
         self.db.commit()
         self.db.refresh(db_price_history)
         return self._to_entity(db_price_history)
+
+    def update(self, price_history: PriceHistoryEntity) -> PriceHistoryEntity:
+        """Save a record's new price and time (found by its id)."""
+        db_record = (
+            self.db.query(PriceHistoryModel)
+            .filter(PriceHistoryModel.id == price_history.id)
+            .one()
+        )
+        changes = {
+            "price": price_history.price,
+            "created_at": _as_naive_utc(price_history.created_at),
+        }
+        for key, value in changes.items():
+            setattr(db_record, key, value)
+        self.db.commit()
+        self.db.refresh(db_record)
+        return self._to_entity(db_record)
 
     def get_by_id(self, price_history_id: int) -> PriceHistoryEntity | None:
         """Retrieve a price record by its primary key."""
