@@ -98,7 +98,7 @@ Alguns desses princípios estão no código desde antes da IA:
 | **Validador** separado das regras de negócio | `UserValidator` | 1º commit |
 | **Presenter**: o formato da resposta (JSON:API) fora do controller | `UserPresenter` e os outros | 13/dez/2025 |
 | **Injeção de dependência** | `Depends(...)` do FastAPI montando repositórios e casos de uso | desde o início |
-| **Strategy**: trocar a implementação sem mudar quem usa (o "O" do SOLID) | `EmailServiceInterface` com SMTP ou SendGrid; `IsbnMatcher` para casar ofertas por categoria | 2026 |
+| **Strategy**: trocar a implementação sem mudar quem usa (o "O" do SOLID) | `EmailSender` com SMTP ou SendGrid; `IsbnMatcher` para casar ofertas por categoria | 2026 |
 | **Portas e adaptadores**: o módulo que precisa de algo define a interface (porta); outro módulo fornece o adaptador | `alerts` define `ProductSnapshotReader` e `BookFinder`; o adaptador é feito sobre o `catalog` | nov/2026 |
 
 **Portas** são interfaces: usadas com injeção de dependência, deixam os módulos
