@@ -175,6 +175,11 @@ class PriceHistoryRepositoryInterface(ABC):
         ...
 
     @abstractmethod
+    def update(self, price_history: PriceHistoryEntity) -> PriceHistoryEntity:
+        """Save a record's new price and time (found by its id)."""
+        ...
+
+    @abstractmethod
     def get_by_id(self, price_history_id: int) -> PriceHistoryEntity | None:
         """Retrieve a price record by its primary key."""
         ...

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import Enum
+from zoneinfo import ZoneInfo
 
 
 class ProductCondition(str, Enum):
@@ -84,6 +85,22 @@ class PriceHistory:
     product_id: int
     price: float
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+# A product keeps one price point per day: the day's latest price (decided
+# Nov 25, 2026). The day turns at midnight in São Paulo (decided Dec 1, 2026).
+PRICE_DAY_ZONE = ZoneInfo("America/Sao_Paulo")
+
+
+def same_price_day(a: datetime, b: datetime) -> bool:
+    """True when two moments fall on the same day in São Paulo."""
+
+    def day(moment: datetime):
+        if moment.tzinfo is None:  # stored as naive UTC
+            moment = moment.replace(tzinfo=UTC)
+        return moment.astimezone(PRICE_DAY_ZONE).date()
+
+    return day(a) == day(b)
 
 
 class ProductCategory(str, Enum):

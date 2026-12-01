@@ -48,6 +48,28 @@ class TestPriceHistoryCreate:
         assert data["data"]["attributes"]["product_id"] == sample_product.id
         assert "id" in data["data"]
 
+    def test_a_second_price_the_same_day_replaces_the_days_point(
+        self, client, staff_auth_headers, sample_product
+    ):
+        first = client.post(
+            "/price-histories/",
+            json=make_create_payload(product_id=sample_product.id, price=30.0),
+            headers=staff_auth_headers,
+        )
+        second = client.post(
+            "/price-histories/",
+            json=make_create_payload(product_id=sample_product.id, price=25.0),
+            headers=staff_auth_headers,
+        )
+
+        assert second.status_code == 201
+        assert second.json()["data"]["id"] == first.json()["data"]["id"]
+        history = client.get(
+            f"/price-histories/product/{sample_product.id}",
+            headers=staff_auth_headers,
+        ).json()["data"]
+        assert [p["attributes"]["price"] for p in history] == [25.0]
+
     def test_create_price_history_with_nonexistent_product_returns_404(
         self, client, staff_auth_headers
     ):

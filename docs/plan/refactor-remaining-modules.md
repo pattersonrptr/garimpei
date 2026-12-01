@@ -362,10 +362,14 @@ Found in the Celery quiz (Nov 25, 2026); the result backend was fixed in
    30-minute search lock; the daily collection 3h50 / 3h55, under its
    4-hour lock. A batch at its soft limit stops and saves what it scraped.
    Token requests time out after 10 s; a browser call gives up after 5 min.
-2. **One price point per product per day**: the rule decided on Nov 25,
-   2026 (the day's latest price replaces the earlier one), done now instead
-   of waiting for `acks_late` or SQS: today a search run twice in a day
-   already records the same price twice.
+2. **One price point per product per day** #279: the rule decided on
+   Nov 25, 2026 (the day's latest price replaces the earlier one), done now
+   instead of waiting for `acks_late` or SQS: a search run twice in a day
+   recorded the same price twice. The day turns at midnight in São Paulo
+   (decided Dec 1, 2026). `CreatePriceHistoryUseCase` holds the rule and
+   offer ingestion uses it. Points already duplicated in the database stay;
+   two writes racing for the same product can still add two points (no
+   unique index; a small window with today's two worker processes).
 
 Resolved without a PR: a run left `running` by a dead worker no longer
 blocks anything, because `GetLatestSearchRunUseCase` closes the latest run
