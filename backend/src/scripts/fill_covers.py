@@ -9,18 +9,14 @@ Usage (from backend/):
 
 import sys
 
-from src.app.catalog.adapters.open_library_covers import OpenLibraryCovers
-from src.app.catalog.covers import FillMissingCoversUseCase
-from src.app.catalog.persistence.repositories import CanonicalProductRepository
+from src.app.catalog import wiring
 from src.app.infrastructure.database_config import SessionLocal
 
 
 def main() -> int:
     db = SessionLocal()
     try:
-        report = FillMissingCoversUseCase(
-            CanonicalProductRepository(db), OpenLibraryCovers()
-        ).execute()
+        report = wiring.fill_missing_covers(db).execute()
     finally:
         db.close()
     print(

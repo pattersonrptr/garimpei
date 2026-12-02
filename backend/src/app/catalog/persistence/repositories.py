@@ -31,6 +31,7 @@ from src.app.catalog.persistence.models import (
 )
 from src.app.catalog.ports import (
     BookCatalogReader,
+    BookCovers,
     CanonicalProductRepositoryInterface,
     CollectionQueueRepositoryInterface,
     ListingScope,
@@ -477,7 +478,9 @@ class PriceHistoryRepository(PriceHistoryRepositoryInterface):
 
 
 class CanonicalProductRepository(
-    CanonicalProductRepositoryInterface, CollectionQueueRepositoryInterface
+    CanonicalProductRepositoryInterface,
+    CollectionQueueRepositoryInterface,
+    BookCovers,
 ):
     """SQLAlchemy implementation of the canonical product ports."""
 
