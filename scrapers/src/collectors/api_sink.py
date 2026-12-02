@@ -7,7 +7,7 @@ from collections.abc import Callable
 import requests
 
 from src.collectors.offers import CollectedOffer
-from src.collectors.ports import CollectionQueue, OfferSink
+from src.collectors.ports import CollectionQueue, OfferSink, StoreDirectory
 
 JSONAPI = "application/vnd.api+json"
 
@@ -94,6 +94,15 @@ class ApiOfferSink(_BackendApi, OfferSink):
             response.raise_for_status()
             self._store_ids[store_name] = int(response.json()["data"]["id"])
         return self._store_ids[store_name]
+
+
+class ApiStoreDirectory(_BackendApi, StoreDirectory):
+    def is_active(self, store_name: str) -> bool:
+        response = self._request(
+            "get", f"{self.base_url}/source-websites/name/{store_name}"
+        )
+        response.raise_for_status()
+        return bool(response.json()["data"]["attributes"]["is_active"])
 
 
 class ApiCollectionQueue(_BackendApi, CollectionQueue):

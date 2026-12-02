@@ -535,7 +535,7 @@ def collect_daily_offers():
             )
         if outcome.detail:
             line += f" ({outcome.detail})"
-        if outcome.status in ("collected", "already_done", "paused"):
+        if outcome.status in ("collected", "already_done", "paused", "inactive"):
             logger.info("Collection %s: %s", outcome.store_name, line)
         else:
             logger.warning("Collection %s: %s", outcome.store_name, line)
