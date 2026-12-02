@@ -1,6 +1,6 @@
 """Public /books endpoints end to end (FastAPI + SQLite), with no login."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -70,6 +70,16 @@ class TestPublicBooks:
         assert offer["condition"] == "used"
         assert offer["price"] == 17.5
         assert offer["last_checked_at"].endswith("+00:00")
+
+    def test_book_page_says_when_the_book_joined_the_catalog(
+        self, client, book_with_offer
+    ):
+        """The site shows "Buscando preços" for a book added moments ago (6e-3)."""
+        attributes = client.get(f"/books/{ISBN13}").json()["data"]["attributes"]
+
+        added_at = datetime.fromisoformat(attributes["added_at"])
+        assert added_at.utcoffset() == timedelta(0)
+        assert abs(datetime.now(UTC) - added_at) < timedelta(minutes=1)
 
     def test_book_page_has_a_verdict_per_condition(self, client, book_with_offer):
         attributes = client.get(f"/books/{ISBN13}").json()["data"]["attributes"]
