@@ -211,6 +211,26 @@ class PriceHistoryRepositoryInterface(ABC):
         ...
 
 
+class CoverSource(ABC):
+    """Where a book's cover image can come from when its metadata has none."""
+
+    @abstractmethod
+    def cover_for(self, isbn13: str) -> str | None:
+        """The cover's URL, or None. Never raises: a cover is optional."""
+
+
+class BookCovers(ABC):
+    """The catalog's books and their covers, for filling the missing ones."""
+
+    @abstractmethod
+    def books_without_cover(self) -> list[tuple[int, str]]:
+        """(book id, ISBN-13) of every book with no cover yet."""
+
+    @abstractmethod
+    def set_cover(self, book_id: int, url: str) -> None:
+        """Store the cover's URL, keeping the book's other attributes."""
+
+
 class BookMetadataUnavailableError(Exception):
     """The metadata source could not answer (network, timeout, server error)."""
 

@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from src.app.catalog.adapters.brasilapi_books import BrasilApiBookMetadata
+from src.app.catalog import wiring
 from src.app.catalog.persistence.repositories import CanonicalProductRepository
 from src.app.catalog.use_cases import (
     GetOrCreateBookByIsbnUseCase,
@@ -48,7 +48,7 @@ def main() -> int:
     try:
         products = CanonicalProductRepository(db)
         use_case = LoadSeedBooksUseCase(
-            GetOrCreateBookByIsbnUseCase(products, BrasilApiBookMetadata()),
+            GetOrCreateBookByIsbnUseCase(products, wiring.book_metadata()),
             products,
             pause=lambda: time.sleep(args.pause),
         )

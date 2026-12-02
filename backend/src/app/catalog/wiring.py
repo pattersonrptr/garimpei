@@ -8,7 +8,9 @@ concrete repositories or the book metadata client.
 from sqlalchemy.orm import Session
 
 from src.app.catalog.adapters.brasilapi_books import BrasilApiBookMetadata
+from src.app.catalog.adapters.open_library_covers import OpenLibraryCovers
 from src.app.catalog.adapters.stores import StoreDirectoryOverStores
+from src.app.catalog.covers import BookMetadataWithCover, FillMissingCoversUseCase
 from src.app.catalog.persistence.repositories import (
     BookCatalogRepository,
     CanonicalProductRepository,
@@ -57,8 +59,13 @@ def stores(db: Session) -> StoreDirectory:
 
 
 def book_metadata() -> BookMetadataGateway:
-    """Where a new ISBN's title and authors come from."""
-    return BrasilApiBookMetadata()
+    """Where a new ISBN's title, authors and cover come from."""
+    return BookMetadataWithCover(BrasilApiBookMetadata(), OpenLibraryCovers())
+
+
+def fill_missing_covers(db: Session) -> FillMissingCoversUseCase:
+    """Covers for the books created before the cover chain existed."""
+    return FillMissingCoversUseCase(CanonicalProductRepository(db), OpenLibraryCovers())
 
 
 def ingest_offer(db: Session, metadata: BookMetadataGateway) -> IngestOfferUseCase:
