@@ -107,7 +107,9 @@ the slices are proposed and get detailed (tests first) when they start.
 | 6b | **Verdict wording** (web), done #301 | Tests first on `lib/verdict.ts` and `lib/myAlerts.ts` |
 | 6b+ | **Verdict margin** (backend, bug found in 6b's screenshots), done (this PR) | Cents on a steady price read "acima do usual: vale esperar". Good or high now also needs the price at least max(5% of the median, R$ 2) away from the median (author, Dec 1) |
 | 6c | **Store switch drives the daily collection**, done (this PR) | `CollectDaily` asks a `StoreDirectory` port (`GET /source-websites/name/<name>`) before each store; a store switched off is `inactive` and keeps its run state. Seeds and dev DB turn LdV and Martins Fontes active. Until 6g they are also offered for keyword searches, which have no scraper for them |
-| 6d | **Cover chain** | Collectors send the store's image link; the catalog picks the first source that has one; the site draws the generated card |
+| 6d-1 | **Open Library covers**, done (this PR) | `BookMetadataWithCover` asks Open Library (`?default=false`, redirects followed) when BrasilAPI has no cover; `python -m src.scripts.fill_covers` filled the dev catalog from 8 to 48 of 50 (the Dec 1 measurement of 12 did not follow redirects) |
+| 6d-2 | **Store image as the third source** | Collectors send the store's image link; ingest fills a book that still has no cover |
+| 6d-3 | **Generated cover card** (web) | Title and author in the Garimpei look instead of the first letter |
 | 6e | **On-demand catalog** (main item, several slices) | Planned in detail when it starts. Open questions: wait on the page or "come back in a minute"; which editions a title search adds; protection against abuse of a search that triggers store requests |
 | 6f | **Admin for the new model** | Catalog, Listings, Stores status, Dashboard summary, Users columns and "promote to admin" |
 | 6g | **Retire the keyword model** | After 6e. Convert book keyword alerts, then remove screen, API, schedule, scrapers and the unlinked listings, one small PR each |
