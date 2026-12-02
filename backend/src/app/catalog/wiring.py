@@ -12,10 +12,12 @@ from src.app.catalog.adapters.celery_price_lookups import (
     CeleryPriceLookups,
     celery_client,
 )
+from src.app.catalog.adapters.open_library_books import OpenLibraryBooks
 from src.app.catalog.adapters.open_library_covers import OpenLibraryCovers
 from src.app.catalog.adapters.stores import StoreDirectoryOverStores
 from src.app.catalog.book_additions import AddBookUseCase
 from src.app.catalog.covers import BookMetadataWithCover, FillMissingCoversUseCase
+from src.app.catalog.metadata import FallbackBookMetadata
 from src.app.catalog.persistence.repositories import (
     BookAdditionRepository,
     BookCatalogRepository,
@@ -66,8 +68,12 @@ def stores(db: Session) -> StoreDirectory:
 
 
 def book_metadata() -> BookMetadataGateway:
-    """Where a new ISBN's title, authors and cover come from."""
-    return BookMetadataWithCover(BrasilApiBookMetadata(), OpenLibraryCovers())
+    """Where a new ISBN's title, authors and cover come from: BrasilAPI, then
+    Open Library (imported books); covers from Open Library when missing."""
+    return BookMetadataWithCover(
+        FallbackBookMetadata(BrasilApiBookMetadata(), OpenLibraryBooks()),
+        OpenLibraryCovers(),
+    )
 
 
 def fill_missing_covers(db: Session) -> FillMissingCoversUseCase:
