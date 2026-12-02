@@ -543,6 +543,50 @@ def collect_daily_offers():
     return {"status": "success", "stores": summary}
 
 
+# A lookup is one request per store (plus robots.txt): a few minutes at most.
+LOOK_UP_LOCK_SECONDS = 15 * 60
+# While the daily collection holds the lock, try again every minute for up to
+# two hours; after that the book is collected with the next daily run.
+LOOK_UP_RETRY_SECONDS = 60
+LOOK_UP_MAX_RETRIES = 120
+
+
+@app.task(
+    name="src.celery.tasks.look_up_book_prices",
+    bind=True,
+    max_retries=LOOK_UP_MAX_RETRIES,
+    soft_time_limit=LOOK_UP_LOCK_SECONDS - 60,
+    time_limit=LOOK_UP_LOCK_SECONDS - 30,
+)
+def look_up_book_prices(self, isbn13: str):
+    """The backend sends this when a user adds a book (Phase 6, slice 6e-2).
+    It holds the daily collection's lock, so the stores never get two of our
+    requests at once; while the collection runs, it waits its turn."""
+    from src.collectors import wiring
+
+    if not _redis.set(COLLECT_DAILY_LOCK, "lookup", nx=True, ex=LOOK_UP_LOCK_SECONDS):
+        logger.info("Collection running; looking up %s later.", isbn13)
+        raise self.retry(countdown=LOOK_UP_RETRY_SECONDS)
+    try:
+        outcomes = wiring.look_up_book(isbn13)
+    finally:
+        _redis.delete(COLLECT_DAILY_LOCK)
+
+    summary = {}
+    for outcome in outcomes:
+        line = outcome.status
+        if outcome.report:
+            line += (
+                f": {outcome.report.sent} offers sent, "
+                f"{len(outcome.report.failed)} failed"
+            )
+        if outcome.detail:
+            line += f" ({outcome.detail})"
+        logger.info("Lookup %s at %s: %s", isbn13, outcome.store_name, line)
+        summary[outcome.store_name] = line
+    return {"status": "success", "isbn": isbn13, "stores": summary}
+
+
 # ---------------------------------------------------------------------------
 # Notification tasks
 # ---------------------------------------------------------------------------

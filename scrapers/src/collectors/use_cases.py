@@ -10,6 +10,7 @@ from src.collectors.ports import (
     StoreBlockedError,
     StoreDirectory,
     StoreRunLog,
+    StoreRunState,
     StoreUnavailableError,
 )
 
@@ -111,14 +112,11 @@ class CollectDaily:
     def _collect(self, source: OfferSource) -> StoreOutcome:
         name = source.store_name
         if self.stores is not None:
-            try:
-                if not self.stores.is_active(name):
-                    return StoreOutcome(name, "inactive")
-            except Exception as e:  # noqa: BLE001 - the backend is down: try next hour
-                logger.warning("%s: could not read the store switch: %s", name, e)
-                return StoreOutcome(name, "failed", detail=f"switch: {e}")
+            switched_off = _switched_off(self.stores, name)
+            if switched_off:
+                return switched_off
         state = self.run_log.get(name)
-        if state.paused_until and self.today < state.paused_until:
+        if _paused(state, self.today):
             return StoreOutcome(name, "paused", detail=f"until {state.paused_until}")
         if state.last_run == self.today:
             return StoreOutcome(name, "already_done")
@@ -135,25 +133,7 @@ class CollectDaily:
         report = CollectOffers(source, self.sink).execute(isbns)
 
         if report.blocked:
-            pause = state.last_blocked == self.today - timedelta(days=1)
-            paused_until = self.today + PAUSE_AFTER_BLOCKS if pause else None
-            self.run_log.save(
-                name,
-                replace(
-                    state,
-                    last_run=self.today,
-                    last_blocked=self.today,
-                    paused_until=paused_until,
-                ),
-            )
-            if pause:
-                # Decision 11: logs only for now; this is the line to look for.
-                logger.error(
-                    "%s blocked two days in a row; paused until %s. Check the "
-                    "store by hand before it runs again.",
-                    name,
-                    paused_until,
-                )
+            _record_block(self.run_log, name, state, self.today)
             return StoreOutcome(name, "blocked", report, report.blocked)
 
         if report.sent == 0 and report.failed:
@@ -166,4 +146,86 @@ class CollectDaily:
             )
 
         self.run_log.save(name, replace(state, last_run=self.today, paused_until=None))
+        return StoreOutcome(name, "collected", report)
+
+
+def _switched_off(stores: StoreDirectory, name: str) -> "StoreOutcome | None":
+    """The outcome for a store switched off in the admin, or whose switch
+    cannot be read; None when the store may be asked."""
+    try:
+        if not stores.is_active(name):
+            return StoreOutcome(name, "inactive")
+    except Exception as e:  # noqa: BLE001 - the backend is down: try later
+        logger.warning("%s: could not read the store switch: %s", name, e)
+        return StoreOutcome(name, "failed", detail=f"switch: {e}")
+    return None
+
+
+def _paused(state: StoreRunState, today: date) -> bool:
+    return bool(state.paused_until and today < state.paused_until)
+
+
+def _record_block(
+    run_log: StoreRunLog, name: str, state: StoreRunState, today: date
+) -> None:
+    """A block stops the store for the rest of the day; a second day in a row
+    pauses it for a week (posture rule 9)."""
+    pause = state.last_blocked == today - timedelta(days=1)
+    paused_until = today + PAUSE_AFTER_BLOCKS if pause else None
+    run_log.save(
+        name,
+        replace(state, last_run=today, last_blocked=today, paused_until=paused_until),
+    )
+    if pause:
+        # Decision 11: logs only for now; this is the line to look for.
+        logger.error(
+            "%s blocked two days in a row; paused until %s. Check the "
+            "store by hand before it runs again.",
+            name,
+            paused_until,
+        )
+
+
+class LookUpBook:
+    """Ask every active store for one book right after a user adds it
+    (Phase 6, slice 6e-2).
+
+    Same posture as the daily collection: a store switched off, paused or
+    that blocked us today is not asked, and a block is recorded the same way.
+    A lookup is not the store's daily collection: it leaves the run state
+    alone otherwise, and asks even a store already collected today.
+    """
+
+    def __init__(
+        self,
+        sources: Iterable[OfferSource],
+        sink: OfferSink,
+        run_log: StoreRunLog,
+        today: date,
+        stores: StoreDirectory,
+    ):
+        self.sources = list(sources)
+        self.sink = sink
+        self.run_log = run_log
+        self.today = today
+        self.stores = stores
+
+    def execute(self, isbn13: str) -> list[StoreOutcome]:
+        return [self._look_up(source, isbn13) for source in self.sources]
+
+    def _look_up(self, source: OfferSource, isbn13: str) -> StoreOutcome:
+        name = source.store_name
+        switched_off = _switched_off(self.stores, name)
+        if switched_off:
+            return switched_off
+        state = self.run_log.get(name)
+        if _paused(state, self.today):
+            return StoreOutcome(name, "paused", detail=f"until {state.paused_until}")
+        if state.last_blocked == self.today:
+            return StoreOutcome(name, "skipped", detail="blocked us today")
+
+        report = CollectOffers(source, self.sink).execute([isbn13])
+        if report.blocked:
+            _record_block(self.run_log, name, state, self.today)
+            return StoreOutcome(name, "blocked", report, report.blocked)
         return StoreOutcome(name, "collected", report)
