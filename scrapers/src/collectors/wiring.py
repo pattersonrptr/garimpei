@@ -17,7 +17,7 @@ from src.collectors.ports import OfferSource
 from src.collectors.redis_run_log import RedisStoreRunLog
 from src.collectors.stores.estante_virtual import EstanteVirtualSource
 from src.collectors.stores.vtex import VtexSource
-from src.collectors.use_cases import CollectDaily, StoreOutcome
+from src.collectors.use_cases import CollectDaily, LookUpBook, StoreOutcome
 
 # Each store gets its own polite client (its own pauses and robots.txt).
 STORES: dict[str, Callable[[], OfferSource]] = {
@@ -64,3 +64,24 @@ def collect_daily(redis, today: date | None = None) -> list[StoreOutcome]:
         today=today or datetime.now(BRAZIL).date(),
         stores=ApiStoreDirectory(base_url, authenticate),
     ).execute()
+
+
+def _redis():
+    """The run log's Redis: the same one the Celery worker uses."""
+    import redis
+
+    url = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
+    return redis.Redis.from_url(url, decode_responses=True)
+
+
+def look_up_book(isbn13: str, today: date | None = None) -> list[StoreOutcome]:
+    """Ask every store for one book (a user just added it), one store after
+    the other."""
+    base_url, authenticate = backend()
+    return LookUpBook(
+        sources=[make() for make in STORES.values()],
+        sink=ApiOfferSink(base_url, authenticate),
+        run_log=RedisStoreRunLog(_redis()),
+        today=today or datetime.now(BRAZIL).date(),
+        stores=ApiStoreDirectory(base_url, authenticate),
+    ).execute(isbn13)
