@@ -802,3 +802,9 @@ img {
   display: inline-block;
   margin-top: var(--s3);
 }
+
+/* ── Price lookup of a book just added (6e-3) ─────────────────────────── */
+.notice.lookup p {
+  margin: 0;
+  font-weight: 600;
+}

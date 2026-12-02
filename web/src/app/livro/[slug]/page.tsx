@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { Cover } from "@/components/BookCard";
 import { OfferColumn } from "@/components/OfferColumn";
 import { PriceChart } from "@/components/PriceChart";
@@ -9,6 +10,7 @@ import { SavingsBlock } from "@/components/SavingsBlock";
 import { TopBar } from "@/components/TopBar";
 import { VerdictBlock } from "@/components/VerdictBlock";
 import { getBook, getDailyLows } from "@/lib/api";
+import { lookupNotice } from "@/lib/priceLookup";
 import { bookJsonLd } from "@/lib/seo";
 import { alertHref, suggestedAlertPrice } from "@/lib/verdict";
 import {
@@ -43,8 +45,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params }: Props) {
   const { slug } = await params;
-  const book = await loadBook(slug);
+  let book = await loadBook(slug);
   if (!book) notFound();
+  // A book just added: its prices arrive within minutes, skip the cache.
+  if (lookupNotice(book)) book = (await getBook(book.isbn13, true)) ?? book;
+  const lookup = lookupNotice(book);
 
   // One address per book: fix a wrong or missing title part.
   const canonical = bookPath(book.isbn13, book.title);
@@ -89,26 +94,35 @@ export default async function BookPage({ params }: Props) {
           </div>
         </header>
 
-        <VerdictBlock verdicts={book.verdicts} />
+        {lookup ? (
+          <section className="notice lookup" role="status" aria-live="polite">
+            <p>{lookup.message}</p>
+            {lookup.refresh && <AutoRefresh seconds={10} />}
+          </section>
+        ) : (
+          <>
+            <VerdictBlock verdicts={book.verdicts} />
 
-        <SavingsBlock lowestUsed={book.lowestUsed} lowestNew={book.lowestNew} />
+            <SavingsBlock lowestUsed={book.lowestUsed} lowestNew={book.lowestNew} />
 
-        <div className="offer-columns">
-          <OfferColumn
-            title="Usados"
-            offers={used}
-            empty="Nenhum usado à venda agora."
-            alertHref={warnMe("used")}
-          />
-          <OfferColumn
-            title="Novos"
-            offers={fresh}
-            empty="Nenhum novo à venda agora."
-            alertHref={warnMe("new")}
-          />
-        </div>
+            <div className="offer-columns">
+              <OfferColumn
+                title="Usados"
+                offers={used}
+                empty="Nenhum usado à venda agora."
+                alertHref={warnMe("used")}
+              />
+              <OfferColumn
+                title="Novos"
+                offers={fresh}
+                empty="Nenhum novo à venda agora."
+                alertHref={warnMe("new")}
+              />
+            </div>
 
-        <PriceChart lows={lows} />
+            <PriceChart lows={lows} />
+          </>
+        )}
 
         <aside className="elsewhere">
           <p>Também vale conferir:</p>

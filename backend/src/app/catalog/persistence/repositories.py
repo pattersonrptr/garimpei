@@ -769,4 +769,5 @@ class BookCatalogRepository(BookCatalogReader):
             title=row.title,
             attributes=dict(row.attributes or {}),
             offers=tuple(offers),
+            added_at=_as_utc(row.created_at),
         )

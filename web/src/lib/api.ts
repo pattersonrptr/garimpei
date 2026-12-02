@@ -19,9 +19,9 @@ export const PAGE_SIZE = 20;
 
 type Json = Record<string, unknown>;
 
-async function get(path: string): Promise<Json | null> {
+async function get(path: string, fresh = false): Promise<Json | null> {
   const response = await fetch(`${API_URL}${path}`, {
-    next: { revalidate: REVALIDATE_SECONDS },
+    ...(fresh ? { cache: "no-store" } : { next: { revalidate: REVALIDATE_SECONDS } }),
     headers: { Accept: "application/vnd.api+json" },
   });
   if (response.status === 404) return null;
@@ -83,8 +83,9 @@ export async function searchBooks(query: string, page = 1): Promise<SearchResult
   };
 }
 
-export async function getBook(isbn: string): Promise<BookDetail | null> {
-  const body = await get(`/books/${encodeURIComponent(isbn)}`);
+/** ``fresh`` skips the cache: a book whose prices are being searched. */
+export async function getBook(isbn: string, fresh = false): Promise<BookDetail | null> {
+  const body = await get(`/books/${encodeURIComponent(isbn)}`, fresh);
   if (!body) return null;
   const attributes = (body.data as Json).attributes as Json;
   return {
@@ -96,6 +97,7 @@ export async function getBook(isbn: string): Promise<BookDetail | null> {
     synopsis: (attributes.synopsis as string | null) ?? null,
     offers: ((attributes.offers as Json[]) ?? []).map(toOffer),
     verdicts: ((attributes.verdicts as Json[]) ?? []).map(toVerdict),
+    addedAt: (attributes.added_at as string | null) ?? null,
   };
 }
 
