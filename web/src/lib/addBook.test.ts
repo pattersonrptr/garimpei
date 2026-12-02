@@ -9,7 +9,7 @@ describe("isbnQuery (a search that is an ISBN, 6e-4)", () => {
   });
 
   it("turns an ISBN-10 into its ISBN-13", () => {
-    expect(isbnQuery("85-359-1484-4")).toBe("9788535914849");
+    expect(isbnQuery("85-359-1484-6")).toBe("9788535914849");
   });
 
   it("takes an ISBN-10 ending in X", () => {
