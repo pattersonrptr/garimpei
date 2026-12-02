@@ -8,10 +8,16 @@ concrete repositories or the book metadata client.
 from sqlalchemy.orm import Session
 
 from src.app.catalog.adapters.brasilapi_books import BrasilApiBookMetadata
+from src.app.catalog.adapters.celery_price_lookups import (
+    CeleryPriceLookups,
+    celery_client,
+)
 from src.app.catalog.adapters.open_library_covers import OpenLibraryCovers
 from src.app.catalog.adapters.stores import StoreDirectoryOverStores
+from src.app.catalog.book_additions import AddBookUseCase
 from src.app.catalog.covers import BookMetadataWithCover, FillMissingCoversUseCase
 from src.app.catalog.persistence.repositories import (
+    BookAdditionRepository,
     BookCatalogRepository,
     CanonicalProductRepository,
     PriceHistoryRepository,
@@ -22,6 +28,7 @@ from src.app.catalog.ports import (
     BookMetadataGateway,
     ListingScope,
     PriceHistoryRepositoryInterface,
+    PriceLookups,
     ProductRepositoryInterface,
     StoreDirectory,
 )
@@ -66,6 +73,23 @@ def book_metadata() -> BookMetadataGateway:
 def fill_missing_covers(db: Session) -> FillMissingCoversUseCase:
     """Covers for the books created before the cover chain existed."""
     return FillMissingCoversUseCase(CanonicalProductRepository(db), OpenLibraryCovers())
+
+
+def add_book(
+    db: Session, metadata: BookMetadataGateway, lookups: PriceLookups
+) -> AddBookUseCase:
+    """A signed-in user adds a book; its price lookup goes to the scrapers."""
+    return AddBookUseCase(
+        products=CanonicalProductRepository(db),
+        metadata=metadata,
+        additions=BookAdditionRepository(db),
+        lookups=lookups,
+    )
+
+
+def price_lookups() -> PriceLookups:
+    """Asks the scrapers to look up one book's prices (a Celery task)."""
+    return CeleryPriceLookups(celery_client())
 
 
 def ingest_offer(db: Session, metadata: BookMetadataGateway) -> IngestOfferUseCase:

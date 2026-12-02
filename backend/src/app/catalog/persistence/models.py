@@ -163,6 +163,28 @@ class CanonicalProduct(Base):
     )
 
 
+class BookAddition(Base):
+    """A user added a book to the catalog (Phase 6, slice 6e-1): the rows the
+    daily limits count.
+
+    No foreign keys on purpose: it is a log for counting. An addition still
+    counts toward the day's cap after its user or book is deleted, and the
+    log never blocks deleting either.
+    """
+
+    __tablename__ = "book_additions"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, nullable=False)
+    canonical_product_id = Column(Integer, nullable=False)
+    created_at = Column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_book_additions_created_at", "created_at"),
+        Index("ix_book_additions_user_created_at", "user_id", "created_at"),
+    )
+
+
 class ProductIdentifier(Base):
     """ProductIdentifier SQLAlchemy model: a code (ISBN-13, EAN, ...) of a product."""
 

@@ -231,6 +231,30 @@ class BookCovers(ABC):
         """Store the cover's URL, keeping the book's other attributes."""
 
 
+class BookAdditions(ABC):
+    """Who added which book to the catalog, and when (for the daily limits)."""
+
+    @abstractmethod
+    def count_by_user_since(self, user_id: int, since: datetime) -> int:
+        """How many books this user added from ``since`` on."""
+
+    @abstractmethod
+    def count_since(self, since: datetime) -> int:
+        """How many books everyone added from ``since`` on."""
+
+    @abstractmethod
+    def record(self, user_id: int, book_id: int, at: datetime) -> None:
+        """Remember that the user added the book at that moment."""
+
+
+class PriceLookups(ABC):
+    """Asks the collectors to look up one book's prices now (6e-2)."""
+
+    @abstractmethod
+    def request(self, isbn13: str) -> None:
+        """Queue the lookup. Raises when the queue cannot be reached."""
+
+
 class BookMetadataUnavailableError(Exception):
     """The metadata source could not answer (network, timeout, server error)."""
 
