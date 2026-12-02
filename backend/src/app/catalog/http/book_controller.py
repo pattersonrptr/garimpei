@@ -1,23 +1,41 @@
 """Public book pages API: search, a book with its offers, daily lows.
 
-No login: this is what the public comparator pages read (Phase 3). Read-only,
+Reads need no login: this is what the public comparator pages read (Phase 3). Read-only,
 no personal data, page size capped. This module is the composition root for
 the catalog's read model.
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
+from src.app.accounts.entities import User as UserEntity
+from src.app.accounts.http.auth import get_current_active_user
 from src.app.catalog import wiring
+from src.app.catalog.book_additions import (
+    PER_USER_DAILY,
+    AddBookUseCase,
+    DailyCapReachedError,
+    UserDailyLimitReachedError,
+)
 from src.app.catalog.entities import (
     BookDetail,
     BookSummary,
+    CanonicalProduct,
     DailyLow,
+    IdentifierKind,
     PriceVerdict,
     PublicOffer,
 )
 from src.app.catalog.isbn import InvalidIsbnError
-from src.app.catalog.ports import BookCatalogReader
+from src.app.catalog.ports import (
+    BookCatalogReader,
+    BookMetadataGateway,
+    BookMetadataUnavailableError,
+    PriceLookups,
+)
 from src.app.catalog.use_cases import (
     MAX_HISTORY_DAYS,
     MAX_PAGE_SIZE,
@@ -38,6 +56,16 @@ JSONAPI = "application/vnd.api+json"
 
 def get_book_catalog(db=Depends(get_db)) -> BookCatalogReader:
     return wiring.book_catalog(db)
+
+
+def get_book_metadata_gateway() -> BookMetadataGateway:
+    """The book metadata source (overridden in tests)."""
+    return wiring.book_metadata()
+
+
+def get_price_lookups() -> PriceLookups:
+    """The collectors' price lookup queue (overridden in tests)."""
+    return wiring.price_lookups()
 
 
 def _iso(moment) -> str | None:
@@ -137,6 +165,107 @@ def search_books(
             "data": [_summary(b) for b in result.books],
             "meta": {"total": result.total},
         },
+        media_type=JSONAPI,
+    )
+
+
+class _AddBookAttributes(BaseModel):
+    isbn: str
+
+
+class _AddBookData(BaseModel):
+    type: Literal["books"]
+    attributes: _AddBookAttributes
+
+
+class AddBookRequest(BaseModel):
+    data: _AddBookData
+
+
+def get_add_book_use_case(
+    db=Depends(get_db),
+    metadata: BookMetadataGateway = Depends(get_book_metadata_gateway),
+    lookups: PriceLookups = Depends(get_price_lookups),
+) -> AddBookUseCase:
+    return wiring.add_book(db, metadata, lookups)
+
+
+def _error(status: int, code: str, title: str, detail: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status,
+        content=JsonApiErrorResponse(
+            errors=[
+                JsonApiError(
+                    status=str(status),
+                    code=code,
+                    title=title,
+                    detail=detail,
+                    source={"pointer": "/data/attributes/isbn"},
+                )
+            ]
+        ).model_dump(),
+        media_type=JSONAPI,
+    )
+
+
+def _added(book: CanonicalProduct) -> dict:
+    isbn13 = next(i.value for i in book.identifiers if i.kind == IdentifierKind.ISBN13)
+    return {
+        "type": "books",
+        "id": isbn13,
+        "attributes": {
+            "isbn13": isbn13,
+            "title": book.title,
+            "authors": list(book.attributes.get("authors") or []),
+            "cover_url": book.attributes.get("cover_url"),
+        },
+    }
+
+
+@router.post("/")
+def add_book(
+    request: AddBookRequest,
+    use_case: AddBookUseCase = Depends(get_add_book_use_case),
+    current_user: UserEntity = Depends(get_current_active_user),
+):
+    """Add a book to the catalog by ISBN and ask the stores for its prices
+    (Phase 6, slice 6e-1). Requires a signed-in user.
+
+    Returns:
+        - 201: the book was added and its price lookup queued
+        - 200: the book was already in the catalog (nothing queued)
+        - 422: invalid ISBN, or no metadata source knows it
+        - 429: the user's daily limit or everyone's daily cap was reached
+        - 503: the book metadata source is unavailable
+    """
+    isbn = request.data.attributes.isbn
+    try:
+        result = use_case.execute(current_user.id, isbn)
+    except InvalidIsbnError as exc:
+        return _error(422, "INVALID_ISBN", "Invalid ISBN", str(exc))
+    except BookNotFoundError:
+        return _error(
+            422, "UNKNOWN_ISBN", "Unknown book", f"No metadata source knows {isbn}"
+        )
+    except UserDailyLimitReachedError:
+        return _error(
+            429,
+            "DAILY_ADD_LIMIT",
+            "Daily limit reached",
+            f"You can add up to {PER_USER_DAILY} new books a day.",
+        )
+    except DailyCapReachedError:
+        return _error(
+            429,
+            "DAILY_ADD_CAP",
+            "Daily cap reached",
+            "Garimpei is not adding new books today. Try again tomorrow.",
+        )
+    except BookMetadataUnavailableError as exc:
+        return _error(503, "METADATA_UNAVAILABLE", "Try again later", str(exc))
+    return JSONResponse(
+        status_code=201 if result.added else 200,
+        content={"data": _added(result.book)},
         media_type=JSONAPI,
     )
 

@@ -19,6 +19,7 @@ from src.app.catalog.entities import CanonicalProduct as CanonicalProductEntity
 from src.app.catalog.entities import PriceHistory as PriceHistoryEntity
 from src.app.catalog.entities import Product as ProductEntity
 from src.app.catalog.entities import ProductIdentifier as ProductIdentifierEntity
+from src.app.catalog.persistence.models import BookAddition as BookAdditionModel
 from src.app.catalog.persistence.models import (
     CanonicalProduct as CanonicalProductModel,
 )
@@ -30,6 +31,7 @@ from src.app.catalog.persistence.models import (
     ProductIdentifier as ProductIdentifierModel,
 )
 from src.app.catalog.ports import (
+    BookAdditions,
     BookCatalogReader,
     BookCovers,
     CanonicalProductRepositoryInterface,
@@ -475,6 +477,38 @@ class PriceHistoryRepository(PriceHistoryRepositoryInterface):
         self.db.delete(db_record)
         self.db.commit()
         return True
+
+
+class BookAdditionRepository(BookAdditions):
+    def __init__(self, db: Session):
+        self.db = db
+
+    def count_by_user_since(self, user_id: int, since: datetime) -> int:
+        return (
+            self.db.query(BookAdditionModel)
+            .filter(
+                BookAdditionModel.user_id == user_id,
+                BookAdditionModel.created_at >= _as_naive_utc(since),
+            )
+            .count()
+        )
+
+    def count_since(self, since: datetime) -> int:
+        return (
+            self.db.query(BookAdditionModel)
+            .filter(BookAdditionModel.created_at >= _as_naive_utc(since))
+            .count()
+        )
+
+    def record(self, user_id: int, book_id: int, at: datetime) -> None:
+        self.db.add(
+            BookAdditionModel(
+                user_id=user_id,
+                canonical_product_id=book_id,
+                created_at=_as_naive_utc(at),
+            )
+        )
+        self.db.commit()
 
 
 class CanonicalProductRepository(
