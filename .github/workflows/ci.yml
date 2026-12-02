@@ -60,6 +60,8 @@ jobs:
             src/app/catalog/entities.py \
             src/app/catalog/use_cases.py \
             src/app/catalog/http/validators.py \
+            src/app/catalog/covers.py \
+            src/app/catalog/adapters/open_library_covers.py \
             src/app/alerts/entities.py \
             src/app/alerts/use_cases.py \
             src/app/alerts/http/validators.py \

@@ -1,7 +1,8 @@
 """Find or create a book in the catalog from its ISBN.
 
-Composition root for the catalog's book lookup: it wires the BrasilAPI adapter
-and the database repository into the use case.
+Composition root for the catalog's book lookup: it wires the metadata source
+(BrasilAPI, covers from Open Library) and the database repository into the use
+case.
 
 Usage (from backend/):
     python -m src.scripts.add_book 978-85-359-1484-9
@@ -10,7 +11,7 @@ Usage (from backend/):
 import argparse
 import sys
 
-from src.app.catalog.adapters.brasilapi_books import BrasilApiBookMetadata
+from src.app.catalog import wiring
 from src.app.catalog.isbn import InvalidIsbnError
 from src.app.catalog.persistence.repositories import CanonicalProductRepository
 from src.app.catalog.ports import BookMetadataUnavailableError
@@ -26,7 +27,7 @@ def main() -> int:
     db = SessionLocal()
     try:
         use_case = GetOrCreateBookByIsbnUseCase(
-            CanonicalProductRepository(db), BrasilApiBookMetadata()
+            CanonicalProductRepository(db), wiring.book_metadata()
         )
         book = use_case.execute(args.isbn)
     except InvalidIsbnError as exc:

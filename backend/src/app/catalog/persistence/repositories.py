@@ -498,6 +498,32 @@ class CanonicalProductRepository(
         )
         return self._to_entity(row) if row else None
 
+    def books_without_cover(self) -> list[tuple[int, str]]:
+        rows = (
+            self.db.query(
+                CanonicalProductModel.id,
+                CanonicalProductModel.attributes,
+                ProductIdentifierModel.value,
+            )
+            .join(ProductIdentifierModel)
+            .filter(ProductIdentifierModel.kind == IdentifierKind.ISBN13.value)
+            .order_by(CanonicalProductModel.id)
+            .all()
+        )
+        return [
+            (book_id, isbn13)
+            for book_id, attributes, isbn13 in rows
+            if not (attributes or {}).get("cover_url")
+        ]
+
+    def set_cover(self, book_id: int, url: str) -> None:
+        row = self.db.get(CanonicalProductModel, book_id)
+        if row is None:
+            return
+        # A new dict, so SQLAlchemy sees the JSON column changed.
+        row.attributes = {**(row.attributes or {}), "cover_url": url}
+        self.db.commit()
+
     def create(self, product: CanonicalProductEntity) -> CanonicalProductEntity:
         row = CanonicalProductModel(
             category=product.category.value,
