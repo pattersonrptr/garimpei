@@ -6,7 +6,12 @@ import os
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
 
-from src.collectors.api_sink import ApiCollectionQueue, ApiOfferSink, login
+from src.collectors.api_sink import (
+    ApiCollectionQueue,
+    ApiOfferSink,
+    ApiStoreDirectory,
+    login,
+)
 from src.collectors.polite_http import PoliteHttpClient
 from src.collectors.ports import OfferSource
 from src.collectors.redis_run_log import RedisStoreRunLog
@@ -57,4 +62,5 @@ def collect_daily(redis, today: date | None = None) -> list[StoreOutcome]:
         sink=ApiOfferSink(base_url, authenticate),
         run_log=RedisStoreRunLog(redis),
         today=today or datetime.now(BRAZIL).date(),
+        stores=ApiStoreDirectory(base_url, authenticate),
     ).execute()

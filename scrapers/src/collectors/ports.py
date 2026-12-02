@@ -49,6 +49,15 @@ class CollectionQueue(ABC):
         """Every ISBN to look up at this store, the stalest first."""
 
 
+class StoreDirectory(ABC):
+    """Whether a store is switched on in the admin (the backend's
+    GET /source-websites/name/<name>)."""
+
+    @abstractmethod
+    def is_active(self, store_name: str) -> bool:
+        """True when the store should be collected."""
+
+
 @dataclass(frozen=True)
 class StoreRunState:
     """What the daily collection remembers about a store between runs."""

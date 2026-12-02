@@ -8,6 +8,7 @@ from src.collectors.ports import (
     OfferSink,
     OfferSource,
     StoreBlockedError,
+    StoreDirectory,
     StoreRunLog,
     StoreUnavailableError,
 )
@@ -72,7 +73,8 @@ MAX_FAILED_ATTEMPTS_PER_DAY = 3
 @dataclass(frozen=True)
 class StoreOutcome:
     store_name: str
-    status: str  # collected | blocked | paused | failed | already_done | skipped
+    # collected | blocked | paused | failed | already_done | skipped | inactive
+    status: str
     report: CollectionReport | None = None
     detail: str = ""
 
@@ -94,18 +96,27 @@ class CollectDaily:
         sink: OfferSink,
         run_log: StoreRunLog,
         today: date,
+        stores: StoreDirectory | None = None,
     ):
         self.sources = list(sources)
         self.queue = queue
         self.sink = sink
         self.run_log = run_log
         self.today = today
+        self.stores = stores
 
     def execute(self) -> list[StoreOutcome]:
         return [self._collect(source) for source in self.sources]
 
     def _collect(self, source: OfferSource) -> StoreOutcome:
         name = source.store_name
+        if self.stores is not None:
+            try:
+                if not self.stores.is_active(name):
+                    return StoreOutcome(name, "inactive")
+            except Exception as e:  # noqa: BLE001 - the backend is down: try next hour
+                logger.warning("%s: could not read the store switch: %s", name, e)
+                return StoreOutcome(name, "failed", detail=f"switch: {e}")
         state = self.run_log.get(name)
         if state.paused_until and self.today < state.paused_until:
             return StoreOutcome(name, "paused", detail=f"until {state.paused_until}")
