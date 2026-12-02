@@ -105,15 +105,48 @@ the slices are proposed and get detailed (tests first) when they start.
 |---|---|---|
 | 6a | **Docs: books only** (this file, `AGENTS.md`, plan, READMEs) | So no agent steers back to "general comparator" |
 | 6b | **Verdict wording** (web), done #301 | Tests first on `lib/verdict.ts` and `lib/myAlerts.ts` |
-| 6b+ | **Verdict margin** (backend, bug found in 6b's screenshots), done (this PR) | Cents on a steady price read "acima do usual: vale esperar". Good or high now also needs the price at least max(5% of the median, R$ 2) away from the median (author, Dec 1) |
-| 6c | **Store switch drives the daily collection**, done (this PR) | `CollectDaily` asks a `StoreDirectory` port (`GET /source-websites/name/<name>`) before each store; a store switched off is `inactive` and keeps its run state. Seeds and dev DB turn LdV and Martins Fontes active. Until 6g they are also offered for keyword searches, which have no scraper for them |
-| 6d-1 | **Open Library covers**, done (this PR) | `BookMetadataWithCover` asks Open Library (`?default=false`, redirects followed) when BrasilAPI has no cover; `python -m src.scripts.fill_covers` filled the dev catalog from 8 to 48 of 50 (the Dec 1 measurement of 12 did not follow redirects) |
-| 6d-2 | **Store image as the third source** | Collectors send the store's image link; ingest fills a book that still has no cover |
-| 6d-3 | **Generated cover card** (web) | Title and author in the Garimpei look instead of the first letter |
-| 6e | **On-demand catalog** (main item, several slices) | Planned in detail when it starts. Open questions: wait on the page or "come back in a minute"; which editions a title search adds; protection against abuse of a search that triggers store requests |
+| 6b+ | **Verdict margin** (backend, bug found in 6b's screenshots), done #302 | Cents on a steady price read "acima do usual: vale esperar". Good or high now also needs the price at least max(5% of the median, R$ 2) away from the median (author, Dec 1) |
+| 6c | **Store switch drives the daily collection**, done #303 | `CollectDaily` asks a `StoreDirectory` port (`GET /source-websites/name/<name>`) before each store; a store switched off is `inactive` and keeps its run state. Seeds and dev DB turn LdV and Martins Fontes active. Until 6g they are also offered for keyword searches, which have no scraper for them |
+| 6d-1 | **Open Library covers**, done #304 | `BookMetadataWithCover` asks Open Library (`?default=false`, redirects followed) when BrasilAPI has no cover; `python -m src.scripts.fill_covers` filled the dev catalog from 8 to 48 of 50 (the Dec 1 measurement of 12 did not follow redirects) |
+| 6d-2 | **Store image as the third source**, deferred | After 6d-1 only 2 of 50 books lack a cover. Measure the books that arrive through 6e first; collectors would send the store's image link and ingest would fill a book that still has no cover |
+| 6d-3 | **Generated cover card**, dropped | Covers are 64 px wide in cards: a title and author would not be legible. The first-letter placeholder stays; the alert pages (`/alertas`, `/alertas/novo`) show nothing without a cover and should use the same `Cover` component (folded into 6e-5) |
+| 6e-1 | **Add a book by ISBN** (backend) | A signed-in user adds an ISBN: the book is created (metadata + cover chain) and a price lookup is queued. Per-user and global daily limits; an ISBN already in the catalog adds nothing and queues nothing |
+| 6e-2 | **Price lookup for one book** (scrapers) | A Celery task asks every active store for one ISBN, through the same polite clients, never in parallel with the daily collection; the book then stays in the daily collection |
+| 6e-3 | **"Buscando preços" on the book page** (web) | A book whose lookup is queued or running shows the state and refreshes itself; after ~1 minute it says to come back later |
+| 6e-4 | **Search by ISBN outside the catalog** (web) | The search finds no book for an ISBN: offer "Acompanhar este livro" (login) instead of "nenhum resultado" |
+| 6e-5 | **Search by title: pick an edition** (backend + web) | Open Library lists the editions (Brazilian ISBNs first, with cover, publisher and year); the user picks one, which goes through 6e-1. Also: the alert pages use the `Cover` component. Acceptance: *Ghost in the Wires* |
 | 6f | **Admin for the new model** | Catalog, Listings, Stores status, Dashboard summary, Users columns and "promote to admin" |
 | 6g | **Retire the keyword model** | After 6e. Convert book keyword alerts, then remove screen, API, schedule, scrapers and the unlinked listings, one small PR each |
 | — | Small: e2e tests clean up the alerts they create | `e2e_user` has 169 alerts piled up from test runs |
 
 The AWS track starts after this phase, so it only has to deploy one way of
 collecting.
+
+## 6e decisions (Dec 1, 2026)
+
+11. **The page opens at once and fetches prices meanwhile.** Title, author
+    and cover come from the metadata sources in about a second; the prices
+    show "Buscando preços nas lojas…" and the page refreshes itself when they
+    arrive (3 stores at the collectors' polite pace: 10 to 30 s expected).
+    Past about a minute it says "Ainda buscando. Volte em alguns minutos".
+12. **A title search shows editions; the user picks one.** An ISBN search goes
+    straight to that edition. A title search lists the editions found, Brazilian
+    ISBNs (978-85, 978-65) first; only the picked edition enters the catalog
+    and the daily collection. Never add every edition of a title.
+13. **Adding a book is protected; searching is not.** Searching the catalog
+    stays free and anonymous. Adding a book (the action that makes requests
+    to the stores) needs a signed-in user, a per-user daily limit (10 to
+    start), a global daily cap (100 to start) and goes through the same
+    one-at-a-time polite queue as the collectors. Numbers are first guesses.
+
+## On the radar (before opening the site to the public, i.e. the AWS track)
+
+Not "when abuse shows up": these go in before the site is reachable from
+outside (author, Dec 1, 2026). Bots may read Garimpei, but not abusively.
+
+- **CAPTCHA on sign-up** (e.g. Cloudflare Turnstile; check price and terms
+  first), so a bot cannot create accounts in bulk to get around the per-user
+  limit. Not on every "add a book": that would bother real users.
+- **Scraping of Garimpei's own data:** `robots.txt` with what may be read
+  (the site has `robots.ts`), a per-IP rate limit on the site and the API,
+  and on AWS a WAF rate-based rule in front of them.
