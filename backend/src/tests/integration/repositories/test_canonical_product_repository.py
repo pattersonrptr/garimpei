@@ -204,3 +204,28 @@ class TestListByStaleness:
         (item,) = repo.list_by_staleness(IdentifierKind.ISBN13, self.STORE)
 
         assert item.last_checked_at == datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
+
+
+class TestBookCovers:
+    def test_lists_only_the_books_without_a_cover(self, db):
+        repo = CanonicalProductRepository(db)
+        bare = repo.create(a_book())
+        covered = a_book(isbn="9788532530271", title="Harry Potter")
+        covered.attributes["cover_url"] = "https://covers/hp.jpg"
+        repo.create(covered)
+
+        assert repo.books_without_cover() == [(bare.id, ISBN13)]
+
+    def test_setting_a_cover_keeps_the_other_attributes(self, db):
+        repo = CanonicalProductRepository(db)
+        book = repo.create(a_book())
+
+        repo.set_cover(book.id, "https://covers/1984.jpg")
+
+        stored = repo.get_by_identifier(IdentifierKind.ISBN13, ISBN13)
+        assert stored.attributes == {
+            "authors": ["George Orwell"],
+            "year": 2009,
+            "cover_url": "https://covers/1984.jpg",
+        }
+        assert repo.books_without_cover() == []
