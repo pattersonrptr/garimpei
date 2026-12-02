@@ -122,6 +122,7 @@ def _detail(book: BookDetail, verdicts: list[PriceVerdict]) -> dict:
     resource["attributes"].update(attributes)
     resource["attributes"]["offers"] = [_offer(o) for o in book.offers]
     resource["attributes"]["verdicts"] = [_verdict(v) for v in verdicts]
+    resource["attributes"]["added_at"] = _iso(book.added_at)
     return resource
 
 
