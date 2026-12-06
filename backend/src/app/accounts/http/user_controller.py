@@ -5,16 +5,21 @@ from src.app.accounts import wiring
 from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.http.auth import get_current_staff_user, get_current_superuser
+from src.app.accounts.http.user_activity import get_user_activity
 from src.app.accounts.http.user_presenter import UserPresenter
 from src.app.accounts.http.user_schema import (
     UserCreateRequest,
+    UserListResource,
     UserReadResponse,
-    UserResource,
     UsersCollectionResponse,
     UserUpdateRequest,
 )
 from src.app.accounts.http.validators import UserValidator
-from src.app.accounts.ports import UserHasDataError, UserRepositoryInterface
+from src.app.accounts.ports import (
+    UserActivityReader,
+    UserHasDataError,
+    UserRepositoryInterface,
+)
 from src.app.accounts.use_cases import (
     CreateUserUseCase,
     DeleteUserUseCase,
@@ -83,14 +88,23 @@ def create_user(
 @router.get("/", response_model=UsersCollectionResponse)
 def read_users(
     user_repo: UserRepositoryInterface = Depends(get_user_repository),
+    user_activity: UserActivityReader = Depends(get_user_activity),
     current_user: UserEntity = Depends(get_current_staff_user),
 ):
     """
-    List all users. Requires staff or superuser access.
+    List all users, each with their plan and alert count. Requires staff or
+    superuser access.
     """
     get_all_users_uc = GetAllUsersUseCase(user_repo)
     users_entities = get_all_users_uc.execute()
-    data = [UserResource.from_entity(u) for u in users_entities]
+    activity = user_activity.for_users(
+        [u.id for u in users_entities if u.id is not None]
+    )
+    data = [
+        UserListResource.from_entity(u, activity[u.id])
+        for u in users_entities
+        if u.id is not None
+    ]
     return {"data": data}
 
 

@@ -16,3 +16,12 @@ class User:
     is_superuser: bool = False
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class UserActivity:
+    """What the admin's user list shows about a user beyond the account:
+    the display name of their plan and how many alerts they keep."""
+
+    plan: str
+    alert_count: int

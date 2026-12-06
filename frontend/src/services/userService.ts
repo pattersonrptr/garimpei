@@ -19,6 +19,8 @@ interface RawUserAttributes {
   is_superuser: boolean
   created_at?: string
   updated_at?: string
+  plan?: string
+  alert_count?: number
 }
 
 function toUser(raw: RawUserAttributes & { id: string }): User {
@@ -31,6 +33,8 @@ function toUser(raw: RawUserAttributes & { id: string }): User {
     isSuperuser: raw.is_superuser,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
+    plan: raw.plan,
+    alertCount: raw.alert_count,
   }
 }
 

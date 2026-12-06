@@ -89,6 +89,12 @@ class PriceAlertRepositoryInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def count_by_user_ids(self, user_ids: list[int]) -> dict[int, int]:
+        """Non-deleted alerts (active or paused) per user; users without
+        alerts are left out."""
+        raise NotImplementedError
+
+    @abstractmethod
     def count_by_search_config_id(self, search_config_id: int) -> int:
         """Count non-deleted price alerts (active or paused) using a SearchConfig."""
         raise NotImplementedError

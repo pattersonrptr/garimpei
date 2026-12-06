@@ -123,7 +123,15 @@ class UserValidator:
         attrs = user_in.data.attributes
 
         # Validation 2: at least one field must be provided
-        if not any([attrs.username, attrs.email, attrs.is_active is not None]):
+        if not any(
+            [
+                attrs.username,
+                attrs.email,
+                attrs.is_active is not None,
+                attrs.is_staff is not None,
+                attrs.is_superuser is not None,
+            ]
+        ):
             errors.append(
                 JsonApiError(
                     status="422",

@@ -3,6 +3,7 @@
  * Accessible to staff (read-only) and superusers (full CRUD).
  */
 
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import Alert from '@mui/material/Alert'
@@ -81,6 +82,8 @@ export function UsersPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   // Bulk delete confirmation
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  // Promote to admin confirmation
+  const [promoteUser, setPromoteUser] = useState<User | null>(null)
 
   // Edit modal
   const [editUser, setEditUser] = useState<User | null>(null)
@@ -177,6 +180,22 @@ export function UsersPage() {
     }
   }
 
+  async function handlePromote() {
+    if (!promoteUser) return
+    try {
+      await updateUser(promoteUser.id, { isSuperuser: true })
+      enqueueSnackbar(t('toast.promoted', { name: promoteUser.username }), {
+        variant: 'success',
+      })
+      reload()
+    } catch (err) {
+      logger.error('Failed to promote user', { id: promoteUser.id }, err)
+      enqueueSnackbar(t('toast.promoteFailed'), { variant: 'error' })
+    } finally {
+      setPromoteUser(null)
+    }
+  }
+
   async function handleBulkDelete() {
     setBulkDeleteOpen(false)
     const ids = selectedIds()
@@ -227,6 +246,8 @@ export function UsersPage() {
         <Chip label={value ? tc('yesNo.yes') : tc('yesNo.no')} color={value ? 'warning' : 'default'} size="small" />
       ),
     },
+    { field: 'plan', headerName: t('fields.plan'), width: 110 },
+    { field: 'alertCount', headerName: t('fields.alerts'), type: 'number', width: 90 },
     {
       field: 'createdAt',
       headerName: t('fields.created'),
@@ -240,13 +261,22 @@ export function UsersPage() {
             field: 'actions',
             type: 'actions' as const,
             headerName: tc('columns.actions'),
-            width: 100,
+            width: 140,
             getActions: ({ row }: { row: User }) => [
               <Tooltip title={tc('actions.edit')} key="edit">
                 <IconButton size="small" onClick={() => openEdit(row)}>
                   <EditIcon fontSize="small" />
                 </IconButton>
               </Tooltip>,
+              ...(row.isSuperuser
+                ? []
+                : [
+                    <Tooltip title={t('actions.promote')} key="promote">
+                      <IconButton size="small" onClick={() => setPromoteUser(row)}>
+                        <AdminPanelSettingsIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>,
+                  ]),
               <Tooltip title={tc('actions.delete')} key="delete">
                 <IconButton size="small" color="error" onClick={() => setDeleteId(row.id)}>
                   <DeleteIcon fontSize="small" />
@@ -365,6 +395,16 @@ export function UsersPage() {
         confirmLabel={tc('actions.delete')}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+      />
+
+      {/* ── Promote to admin confirmation ─────────────────────────────── */}
+      <ConfirmationDialog
+        open={promoteUser !== null}
+        title={t('dialogs.promoteTitle')}
+        message={t('dialogs.promoteMessage', { name: promoteUser?.username ?? '' })}
+        confirmLabel={t('dialogs.promoteConfirm')}
+        onConfirm={handlePromote}
+        onCancel={() => setPromoteUser(null)}
       />
 
       {/* ── Bulk delete confirmation ──────────────────────────────────── */}

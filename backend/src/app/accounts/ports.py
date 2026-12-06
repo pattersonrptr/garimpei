@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from src.app.accounts.entities import User as UserEntity
+from src.app.accounts.entities import UserActivity
 
 
 class UserHasDataError(Exception):
@@ -117,4 +118,13 @@ class UserRepositoryInterface(ABC):
         Raises:
             UserHasDataError: When the user still has data; the user is kept
         """
+        raise NotImplementedError
+
+
+class UserActivityReader(ABC):
+    """Each user's plan and alert count (implemented over billing and alerts)."""
+
+    @abstractmethod
+    def for_users(self, user_ids: list[int]) -> dict[int, UserActivity]:
+        """The activity of every given user, keyed by id."""
         raise NotImplementedError

@@ -218,6 +218,19 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
             .count()
         )
 
+    def count_by_user_ids(self, user_ids: list[int]) -> dict[int, int]:
+        """Non-deleted alerts (active or paused) per user, in one query."""
+        rows = (
+            self.db.query(PriceAlertModel.user_id, func.count(PriceAlertModel.id))
+            .filter(
+                PriceAlertModel.user_id.in_(user_ids),
+                PriceAlertModel.deleted_at.is_(None),
+            )
+            .group_by(PriceAlertModel.user_id)
+            .all()
+        )
+        return dict(rows)
+
     def count_by_search_config_id(self, search_config_id: int) -> int:
         """Count non-deleted price alerts (active or paused) using a SearchConfig."""
         return (

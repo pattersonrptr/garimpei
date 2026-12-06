@@ -47,7 +47,12 @@
       "active": "Active",
       "staff": "Staff",
       "superuser": "Superuser",
-      "created": "Created"
+      "created": "Created",
+      "plan": "Plan",
+      "alerts": "Alerts"
+    },
+    "actions": {
+      "promote": "Promote to admin"
     },
     "editTitle": "Edit User — {{name}}",
     "toast": {
@@ -61,14 +66,19 @@
       "bulkDeleted_one": "{{count}} user deleted",
       "bulkDeleted_other": "{{count}} users deleted",
       "hasData": "Cannot delete: this user still has data. Deactivate the user instead.",
-      "bulkSummary": "Deleted: {{deleted}}. Not deleted: {{kept}}."
+      "bulkSummary": "Deleted: {{deleted}}. Not deleted: {{kept}}.",
+      "promoted": "{{name}} is now an admin",
+      "promoteFailed": "Failed to promote user"
     },
     "dialogs": {
       "deleteTitle": "Delete User",
       "deleteMessage": "Are you sure you want to delete this user?",
       "bulkDeleteTitle": "Delete Users",
       "bulkDeleteMessage_one": "Are you sure you want to delete {{count}} user?",
-      "bulkDeleteMessage_other": "Are you sure you want to delete {{count}} users?"
+      "bulkDeleteMessage_other": "Are you sure you want to delete {{count}} users?",
+      "promoteTitle": "Promote to admin",
+      "promoteMessage": "{{name}} will be able to manage everything in the admin.",
+      "promoteConfirm": "Promote"
     }
   },
   "searchConfigs": {

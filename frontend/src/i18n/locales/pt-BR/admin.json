@@ -47,7 +47,12 @@
       "active": "Ativo",
       "staff": "Staff",
       "superuser": "Superusuário",
-      "created": "Criado em"
+      "created": "Criado em",
+      "plan": "Plano",
+      "alerts": "Alertas"
+    },
+    "actions": {
+      "promote": "Promover a admin"
     },
     "editTitle": "Editar usuário — {{name}}",
     "toast": {
@@ -61,14 +66,19 @@
       "bulkDeleted_one": "{{count}} usuário excluído",
       "bulkDeleted_other": "{{count}} usuários excluídos",
       "hasData": "Não é possível excluir: este usuário ainda tem dados. Desative o usuário.",
-      "bulkSummary": "Excluídos: {{deleted}}. Não excluídos: {{kept}}."
+      "bulkSummary": "Excluídos: {{deleted}}. Não excluídos: {{kept}}.",
+      "promoted": "{{name}} agora é admin",
+      "promoteFailed": "Falha ao promover usuário"
     },
     "dialogs": {
       "deleteTitle": "Excluir usuário",
       "deleteMessage": "Tem certeza de que quer excluir este usuário?",
       "bulkDeleteTitle": "Excluir usuários",
       "bulkDeleteMessage_one": "Tem certeza de que quer excluir {{count}} usuário?",
-      "bulkDeleteMessage_other": "Tem certeza de que quer excluir {{count}} usuários?"
+      "bulkDeleteMessage_other": "Tem certeza de que quer excluir {{count}} usuários?",
+      "promoteTitle": "Promover a admin",
+      "promoteMessage": "{{name}} poderá gerenciar tudo no admin.",
+      "promoteConfirm": "Promover"
     }
   },
   "searchConfigs": {

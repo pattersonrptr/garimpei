@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field
 
+from src.app.accounts.entities import UserActivity
 from src.app.accounts.use_cases import NewUser, UserChanges
 from src.common.jsonapi import (
     CollectionResponse,
@@ -84,6 +85,31 @@ class UserResource(ResourceObject):
         )
 
 
+class UserListAttributes(UserAttributes):
+    """A row of the admin's user list: the account, its plan and alert count."""
+
+    plan: str
+    alert_count: int
+
+
+class UserListResource(ResourceObject):
+    type: str = Field(default="users", examples=["users"])
+    attributes: UserListAttributes
+
+    @classmethod
+    def from_entity(cls, entity, activity: UserActivity) -> "UserListResource":
+        resource = UserResource.from_entity(entity)
+        return cls(
+            type=resource.type,
+            id=resource.id,
+            attributes=UserListAttributes(
+                **resource.attributes.model_dump(),
+                plan=activity.plan,
+                alert_count=activity.alert_count,
+            ),
+        )
+
+
 class UserResourceForCreation(ResourceObjectForCreation):
     """ResourceObject for user creation (without id)"""
 
@@ -112,4 +138,4 @@ class UserReadResponse(SingleResourceResponse):
 
 class UsersCollectionResponse(CollectionResponse):
     # Narrows the base's list[ResourceObject]; Pydantic validates it.
-    data: list[UserResource]  # type: ignore[assignment]
+    data: list[UserListResource]  # type: ignore[assignment]
