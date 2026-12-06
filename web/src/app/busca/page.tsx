@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AddBookForm } from "@/components/AddBookForm";
 import { BookCard } from "@/components/BookCard";
 import { TopBar } from "@/components/TopBar";
+import { isbnQuery } from "@/lib/addBook";
 import { PAGE_SIZE, searchBooks } from "@/lib/api";
 import { plural } from "@/lib/format";
 
@@ -24,6 +26,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const { books, total } =
     query.length >= 2 ? await searchBooks(query, page) : { books: [], total: 0 };
   const pages = Math.ceil(total / PAGE_SIZE);
+  // An ISBN the catalog does not have yet: offer to search its prices (6e-4).
+  const missingIsbn = books.length === 0 ? isbnQuery(query) : null;
   const pageHref = (n: number) =>
     `/busca?${new URLSearchParams({ q: query, pagina: String(n) })}`;
 
@@ -48,6 +52,8 @@ export default async function SearchPage({ searchParams }: Props) {
               </li>
             ))}
           </ul>
+        ) : missingIsbn ? (
+          <AddBookForm isbn={missingIsbn} />
         ) : (
           <div className="empty">
             <p>
