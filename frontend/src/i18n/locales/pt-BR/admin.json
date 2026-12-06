@@ -5,7 +5,7 @@
     "cards": {
       "users": "Usuários",
       "alerts": "Alertas",
-      "products": "Produtos",
+      "products": "Anúncios",
       "websites": "Sites",
       "active_one": "{{count}} ativo",
       "active_other": "{{count}} ativos"
