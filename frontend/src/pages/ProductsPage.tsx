@@ -1,22 +1,19 @@
 /**
- * Products list page — MUI DataGrid with server-side pagination, sort and
- * filters. Customers see the listings their alerts found; staff see the whole
- * catalog and can edit or delete listings (one by one or in bulk).
+ * Listings page ("Anúncios") — MUI DataGrid with server-side pagination,
+ * sort and filters. Listings come from the collectors, so staff look them up
+ * and delete them (one by one or in bulk); there is no edit.
  */
 
 import DeleteIcon from '@mui/icons-material/Delete'
-import EditIcon from '@mui/icons-material/Edit'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import InventoryIcon from '@mui/icons-material/Inventory'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import FormControl from '@mui/material/FormControl'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
 import MenuItem from '@mui/material/MenuItem'
@@ -32,23 +29,19 @@ import {
   type GridPaginationModel,
   type GridRowSelectionModel,
 } from '@mui/x-data-grid'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useSnackbar } from 'notistack'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
-import { GenericFormModal } from '@/components/common/GenericFormModal'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useAuth } from '@/context/AuthContext'
 import { usePaginatedResource } from '@/hooks/usePaginatedResource'
-import { matchesForProduct } from '@/lib/alertMatch'
 import { formatCurrency } from '@/lib/formatters'
 import { logger } from '@/lib/logger'
 import { EMPTY_SELECTION, selectedRowIds } from '@/lib/selection'
-import { deleteProduct, getProducts, updateProduct } from '@/services/productService'
-import { getPriceAlertsByUser } from '@/services/priceAlertService'
-import type { PriceAlert } from '@/types/priceAlert'
-import type { Product, ProductCondition, ProductUpdatePayload } from '@/types/product'
+import { deleteProduct, getProducts } from '@/services/productService'
+import type { Product, ProductCondition } from '@/types/product'
 
 // ---------------------------------------------------------------------------
 // Filter state
@@ -58,27 +51,12 @@ interface Filters {
   title: string
   condition: string
   isAvailable: string
-  opportunitiesOnly: boolean
 }
 
 const defaultFilters: Filters = {
   title: '',
   condition: '',
   isAvailable: '',
-  opportunitiesOnly: false,
-}
-
-// ---------------------------------------------------------------------------
-// Edit form state
-// ---------------------------------------------------------------------------
-
-interface EditFormState {
-  title: string
-  url: string
-  condition: ProductCondition
-  isAvailable: boolean
-  description: string
-  sellerName: string
 }
 
 const CONDITIONS: ProductCondition[] = ['new', 'used', 'refurbished', 'undetermined']
@@ -91,23 +69,8 @@ export function ProductsPage() {
   const navigate = useNavigate()
   const { enqueueSnackbar } = useSnackbar()
   const { t } = useTranslation(['products', 'common'])
-  const { userId, isStaff, isSuperuser } = useAuth()
+  const { isStaff, isSuperuser } = useAuth()
   const canManage = isStaff || isSuperuser
-
-  // My alerts, to tag the listings that are opportunities for me
-  const [alerts, setAlerts] = useState<PriceAlert[]>([])
-  useEffect(() => {
-    if (userId) {
-      getPriceAlertsByUser(userId).then(setAlerts).catch(() => {})
-    }
-  }, [userId])
-
-  /** Same rule as the API: one of my alerts matches and the price fits. */
-  const isOpportunity = useCallback(
-    (product: Product): boolean =>
-      matchesForProduct(alerts, product).some((m) => m.isOpportunity),
-    [alerts],
-  )
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
     page: 0,
@@ -122,18 +85,6 @@ export function ProductsPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   // Bulk delete
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
-
-  // Edit modal
-  const [editProduct, setEditProduct] = useState<Product | null>(null)
-  const [editForm, setEditForm] = useState<EditFormState>({
-    title: '',
-    url: '',
-    condition: 'undetermined',
-    isAvailable: true,
-    description: '',
-    sellerName: '',
-  })
-  const [saving, setSaving] = useState(false)
 
   // ---------------------------------------------------------------------------
   // Data fetching
@@ -151,7 +102,6 @@ export function ProductsPage() {
         ...(filters.isAvailable !== ''
           ? { is_available: filters.isAvailable === 'true' }
           : {}),
-        ...(filters.opportunitiesOnly ? { opportunities_only: true } : {}),
       }),
     [paginationModel, sortModel, filters],
   )
@@ -168,18 +118,6 @@ export function ProductsPage() {
 
   function selectionCount(): number {
     return selectedIds().length
-  }
-
-  function openEdit(product: Product) {
-    setEditProduct(product)
-    setEditForm({
-      title: product.title,
-      url: product.url,
-      condition: product.condition,
-      isAvailable: product.isAvailable,
-      description: product.description ?? '',
-      sellerName: product.sellerName ?? '',
-    })
   }
 
   function applyFilters(next: Partial<Filters>) {
@@ -219,30 +157,6 @@ export function ProductsPage() {
     }
   }
 
-  async function handleEdit() {
-    if (!editProduct) return
-    setSaving(true)
-    try {
-      const payload: ProductUpdatePayload = {
-        title: editForm.title || undefined,
-        url: editForm.url || undefined,
-        condition: editForm.condition,
-        isAvailable: editForm.isAvailable,
-        description: editForm.description || undefined,
-        sellerName: editForm.sellerName || undefined,
-      }
-      await updateProduct(editProduct.id, payload)
-      enqueueSnackbar(t('toast.updated'), { variant: 'success' })
-      setEditProduct(null)
-      reload()
-    } catch (err) {
-      logger.error('Failed to update product', { id: editProduct.id }, err)
-      enqueueSnackbar(t('toast.updateFailed'), { variant: 'error' })
-    } finally {
-      setSaving(false)
-    }
-  }
-
   // ---------------------------------------------------------------------------
   // Columns
   // ---------------------------------------------------------------------------
@@ -253,20 +167,6 @@ export function ProductsPage() {
       headerName: t('fields.title'),
       flex: 2,
       minWidth: 200,
-      renderCell: ({ row }) => (
-        <Stack direction="row" spacing={1} alignItems="center">
-          <span>{row.title}</span>
-          {isOpportunity(row) && (
-            <Chip
-              size="small"
-              label={t('opportunity')}
-              color="success"
-              variant="outlined"
-              sx={{ height: 22, fontSize: '0.7rem' }}
-            />
-          )}
-        </Stack>
-      ),
     },
     {
       field: 'currentPrice',
@@ -310,15 +210,6 @@ export function ProductsPage() {
         </Tooltip>,
         ...(canManage
           ? [
-              <Tooltip title={t('common:actions.edit')} key="edit">
-                <IconButton
-                  size="small"
-                  aria-label={t('common:actions.edit')}
-                  onClick={() => openEdit(row)}
-                >
-                  <EditIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>,
               <Tooltip title={t('common:actions.delete')} key="delete">
                 <IconButton
                   size="small"
@@ -359,16 +250,6 @@ export function ProductsPage() {
         >
           {t('common:filters.title')}
         </Button>
-        <FormControlLabel
-          control={
-            <Checkbox
-              size="small"
-              checked={filters.opportunitiesOnly}
-              onChange={(e) => applyFilters({ opportunitiesOnly: e.target.checked })}
-            />
-          }
-          label={t('opportunitiesOnly')}
-        />
         {canManage && selectionCount() > 0 && (
           <Button
             variant="outlined"
@@ -463,83 +344,12 @@ export function ProductsPage() {
                 {t('empty.title')}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {filters.opportunitiesOnly ? t('empty.noOpportunities') : t('empty.body')}
+                {t('empty.body')}
               </Typography>
             </Stack>
           ),
         }}
       />
-
-      {/* ── Edit modal ───────────────────────────────────────────────── */}
-      <GenericFormModal
-        open={editProduct !== null}
-        title={t('dialogs.editTitle', { title: editProduct?.title ?? '' })}
-        onClose={() => setEditProduct(null)}
-        onSave={handleEdit}
-        saving={saving}
-      >
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField
-            label={t('fields.title')}
-            value={editForm.title}
-            onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
-            fullWidth
-            size="small"
-          />
-          <TextField
-            label={t('fields.url')}
-            value={editForm.url}
-            onChange={(e) => setEditForm((f) => ({ ...f, url: e.target.value }))}
-            fullWidth
-            size="small"
-          />
-          <FormControl size="small" fullWidth>
-            <InputLabel>{t('fields.condition')}</InputLabel>
-            <Select
-              label={t('fields.condition')}
-              value={editForm.condition}
-              onChange={(e) =>
-                setEditForm((f) => ({ ...f, condition: e.target.value as ProductCondition }))
-              }
-            >
-              {CONDITIONS.map((c) => (
-                <MenuItem key={c} value={c}>
-                  {t(`condition.${c}`)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl size="small" fullWidth>
-            <InputLabel>{t('fields.available')}</InputLabel>
-            <Select
-              label={t('fields.available')}
-              value={editForm.isAvailable ? 'true' : 'false'}
-              onChange={(e) =>
-                setEditForm((f) => ({ ...f, isAvailable: e.target.value === 'true' }))
-              }
-            >
-              <MenuItem value="true">{t('common:yesNo.yes')}</MenuItem>
-              <MenuItem value="false">{t('common:yesNo.no')}</MenuItem>
-            </Select>
-          </FormControl>
-          <TextField
-            label={t('fields.seller')}
-            value={editForm.sellerName}
-            onChange={(e) => setEditForm((f) => ({ ...f, sellerName: e.target.value }))}
-            fullWidth
-            size="small"
-          />
-          <TextField
-            label={t('fields.description')}
-            value={editForm.description}
-            onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
-            fullWidth
-            multiline
-            rows={3}
-            size="small"
-          />
-        </Stack>
-      </GenericFormModal>
 
       {/* ── Single delete confirmation ────────────────────────────────── */}
       <ConfirmationDialog

@@ -1,7 +1,7 @@
 /**
  * Collapsible navigation sidebar.
  *
- * User section:   Dashboard, My Alerts, Products
+ * User section:   Dashboard, My Alerts, Listings
  * Admin section:  Users, Search Configs, Source Websites
  */
 
