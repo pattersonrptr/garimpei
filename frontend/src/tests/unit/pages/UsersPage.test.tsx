@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event'
 import { SnackbarProvider } from 'notistack'
 import i18n from '@/i18n'
 import { UsersPage } from '@/pages/UsersPage'
-import { deleteUser, getUsers } from '@/services/userService'
+import { deleteUser, getUsers, updateUser } from '@/services/userService'
 import type { User } from '@/types/user'
 
 vi.mock('@/services/userService', () => ({
@@ -18,11 +18,13 @@ vi.mock('@/services/userService', () => ({
   updateUser: vi.fn(),
 }))
 
+const auth = vi.hoisted(() => ({ isSuperuser: true }))
+
 vi.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ isSuperuser: true }),
+  useAuth: () => auth,
 }))
 
-function user(id: string, username: string): User {
+function user(id: string, username: string, changes: Partial<User> = {}): User {
   return {
     id,
     username,
@@ -31,6 +33,9 @@ function user(id: string, username: string): User {
     isStaff: false,
     isSuperuser: false,
     createdAt: '2026-11-01T10:00:00',
+    plan: 'Free',
+    alertCount: 0,
+    ...changes,
   }
 }
 
@@ -69,7 +74,113 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.clearAllMocks()
+  auth.isSuperuser = true
   await i18n.changeLanguage('en')
+})
+
+async function rowOf(username: string): Promise<HTMLElement> {
+  return (await screen.findByText(username)).closest('[role="row"]') as HTMLElement
+}
+
+describe('UsersPage — plan and alerts', () => {
+  it('shows each user’s plan and number of alerts', async () => {
+    vi.mocked(getUsers).mockResolvedValue({
+      items: [
+        user('1', 'ana', { plan: 'Pro', alertCount: 7 }),
+        user('2', 'bia', { plan: 'Free', alertCount: 0 }),
+      ],
+      total: 2,
+    })
+    renderPage()
+
+    const ana = await rowOf('ana')
+    const bia = await rowOf('bia')
+
+    expect(screen.getByRole('columnheader', { name: 'Plan' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Alerts' })).toBeInTheDocument()
+    expect(within(ana).getByText('Pro')).toBeInTheDocument()
+    expect(within(ana).getByText('7')).toBeInTheDocument()
+    expect(within(bia).getByText('Free')).toBeInTheDocument()
+    expect(within(bia).getByText('0')).toBeInTheDocument()
+  })
+})
+
+describe('UsersPage — promote to admin', () => {
+  async function promote(username: string) {
+    const row = await rowOf(username)
+    await userEvent.click(within(row).getByRole('button', { name: 'Promote to admin' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/ana/)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Promote' }))
+  }
+
+  it('makes the account admin after confirming, and the row shows it', async () => {
+    vi.mocked(getUsers)
+      .mockResolvedValueOnce({ items: [user('1', 'ana')], total: 1 })
+      .mockResolvedValue({ items: [user('1', 'ana', { isSuperuser: true })], total: 1 })
+    vi.mocked(updateUser).mockResolvedValue(user('1', 'ana', { isSuperuser: true }))
+    renderPage()
+
+    await promote('ana')
+
+    expect(updateUser).toHaveBeenCalledWith('1', { isSuperuser: true })
+    expect(await screen.findByText('ana is now an admin')).toBeInTheDocument()
+    await waitFor(() => expect(getUsers).toHaveBeenCalledTimes(2))
+    const row = await rowOf('ana')
+    await waitFor(() =>
+      expect(
+        within(row).queryByRole('button', { name: 'Promote to admin' }),
+      ).not.toBeInTheDocument(),
+    )
+  })
+
+  it('does not promote when the admin cancels', async () => {
+    vi.mocked(getUsers).mockResolvedValue({ items: [user('1', 'ana')], total: 1 })
+    renderPage()
+
+    const row = await rowOf('ana')
+    await userEvent.click(within(row).getByRole('button', { name: 'Promote to admin' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: /cancel/i }))
+
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('says so when the promotion fails', async () => {
+    vi.mocked(getUsers).mockResolvedValue({ items: [user('1', 'ana')], total: 1 })
+    vi.mocked(updateUser).mockRejectedValue(apiError(500, 'INTERNAL_ERROR', SERVER_DETAIL))
+    renderPage()
+
+    await promote('ana')
+
+    expect(await screen.findByText('Failed to promote user')).toBeInTheDocument()
+    expect(screen.queryByText(SERVER_DETAIL)).not.toBeInTheDocument()
+  })
+
+  it('offers no promotion for an account that is already admin', async () => {
+    vi.mocked(getUsers).mockResolvedValue({
+      items: [user('1', 'ana', { isSuperuser: true })],
+      total: 1,
+    })
+    renderPage()
+
+    const row = await rowOf('ana')
+
+    expect(within(row).getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(
+      within(row).queryByRole('button', { name: 'Promote to admin' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers no promotion to a staff member who is not superuser', async () => {
+    auth.isSuperuser = false
+    vi.mocked(getUsers).mockResolvedValue({ items: [user('1', 'ana')], total: 1 })
+    renderPage()
+
+    await screen.findByText('ana')
+
+    expect(screen.queryByRole('button', { name: 'Promote to admin' })).not.toBeInTheDocument()
+  })
 })
 
 describe('UsersPage — single delete refused', () => {
