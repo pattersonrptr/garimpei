@@ -10,7 +10,7 @@
 
 import { CUSTOMER, SITE_BASE, expect, test } from './fixtures'
 
-const UNKNOWN_ISBN = '9788500000007'
+const UNKNOWN_ISBN = '9788500000003'
 
 test.describe('Search by an ISBN outside the catalog', () => {
   test('offers to search its prices; a visitor signs in and comes back', async ({ page }) => {
@@ -19,11 +19,11 @@ test.describe('Search by an ISBN outside the catalog', () => {
     await expect(page.getByText('Este livro ainda não está no Garimpei.')).toBeVisible()
     await page.getByRole('button', { name: 'Buscar preços deste livro' }).click()
 
-    await expect(page).toHaveURL(/\/entrar\?next=%2Fbusca%3Fq%3D9788500000007/)
+    await expect(page).toHaveURL(/\/entrar\?next=%2Fbusca%3Fq%3D9788500000003/)
     await page.getByLabel('E-mail ou usuário').fill(CUSTOMER.username)
     await page.getByLabel('Senha').fill(CUSTOMER.password)
     await page.getByRole('button', { name: 'Entrar' }).click()
-    await expect(page).toHaveURL(/\/busca\?q=9788500000007/)
+    await expect(page).toHaveURL(/\/busca\?q=9788500000003/)
 
     // Signed in: the backend finds no book with this ISBN, and says so
     await page.getByRole('button', { name: 'Buscar preços deste livro' }).click()
