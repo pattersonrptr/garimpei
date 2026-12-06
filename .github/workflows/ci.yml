@@ -152,7 +152,9 @@ jobs:
             src/app/admin/adapters/platform_stats.py \
             src/app/admin/wiring.py \
             src/app/admin/http/presenter.py \
-            src/app/admin/http/admin_controller.py
+            src/app/admin/http/admin_controller.py \
+            src/app/accounts/http/user_activity.py \
+            src/app/admin/adapters/user_activity.py
 
       - name: Type check with mypy (whole backend, report only)
         run: poetry run mypy src/

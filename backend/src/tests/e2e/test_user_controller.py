@@ -567,3 +567,112 @@ class TestUserDeleteRefusedWhenTheUserHasData:
         assert "meta" not in error
         assert "duna" not in response.text
         assert sample_user.email not in response.text
+
+
+class TestUserListShowsPlanAndAlerts:
+    """The admin's user list shows each user's plan and number of alerts
+    (issue #313). Alerts count when not deleted, active or paused (author,
+    Dec 6, 2026); a user with no active subscription is on the free plan."""
+
+    @staticmethod
+    def _row(client, headers, username):
+        response = client.get("/users/", headers=headers)
+        assert response.status_code == 200
+        rows = {u["attributes"]["username"]: u for u in response.json()["data"]}
+        return rows[username]["attributes"]
+
+    def test_each_row_has_the_users_plan_and_number_of_alerts(
+        self, client, test_db, sample_user, sample_superuser, superuser_auth_headers
+    ):
+        _seed_plans(test_db)
+        test_db.add(
+            SubscriptionModel(user_id=sample_user.id, plan_id=2, status="active")
+        )
+        test_db.add_all(
+            [
+                PriceAlertModel(
+                    search_term="duna", max_price=30.0, user_id=sample_user.id
+                ),
+                PriceAlertModel(
+                    search_term="neuromancer",
+                    max_price=40.0,
+                    user_id=sample_user.id,
+                    is_active=False,
+                ),
+                PriceAlertModel(
+                    search_term="fundacao",
+                    max_price=50.0,
+                    user_id=sample_user.id,
+                    is_active=False,
+                    deleted_at=datetime.now(UTC),
+                ),
+            ]
+        )
+        test_db.commit()
+
+        subscriber = self._row(client, superuser_auth_headers, "testuser")
+        admin = self._row(client, superuser_auth_headers, "admin")
+
+        assert subscriber["plan"] == "Pro"
+        assert subscriber["alert_count"] == 2
+        assert admin["plan"] == "Free"
+        assert admin["alert_count"] == 0
+
+    def test_a_user_whose_subscription_was_canceled_is_on_the_free_plan(
+        self, client, test_db, sample_user, superuser_auth_headers
+    ):
+        _seed_plans(test_db)
+        test_db.add(
+            SubscriptionModel(
+                user_id=sample_user.id,
+                plan_id=2,
+                status="canceled",
+                canceled_at=datetime.now(UTC),
+            )
+        )
+        test_db.commit()
+
+        row = self._row(client, superuser_auth_headers, "testuser")
+
+        assert row["plan"] == "Free"
+
+
+class TestPromoteToAdmin:
+    """An admin makes an existing account admin (issue #313) through the
+    user update; only a superuser may do it (author, Dec 6, 2026)."""
+
+    @staticmethod
+    def _promote(client, user_id, headers):
+        return client.put(
+            f"/users/{user_id}",
+            json={"data": {"type": "users", "attributes": {"is_superuser": True}}},
+            headers=headers,
+        )
+
+    def test_an_admin_promotes_an_account_and_the_list_shows_it(
+        self, client, sample_user, superuser_auth_headers
+    ):
+        response = self._promote(client, sample_user.id, superuser_auth_headers)
+
+        assert response.status_code == 200
+        listed = client.get("/users/", headers=superuser_auth_headers).json()["data"]
+        row = next(u for u in listed if u["id"] == str(sample_user.id))
+        assert row["attributes"]["is_superuser"] is True
+
+    def test_a_regular_user_cannot_promote_an_account(
+        self, client, test_db, sample_user, auth_headers
+    ):
+        response = self._promote(client, sample_user.id, auth_headers)
+
+        assert response.status_code == 403
+        test_db.refresh(sample_user)
+        assert sample_user.is_superuser is False
+
+    def test_a_staff_member_cannot_promote_an_account(
+        self, client, test_db, sample_user, staff_auth_headers
+    ):
+        response = self._promote(client, sample_user.id, staff_auth_headers)
+
+        assert response.status_code == 403
+        test_db.refresh(sample_user)
+        assert sample_user.is_superuser is False

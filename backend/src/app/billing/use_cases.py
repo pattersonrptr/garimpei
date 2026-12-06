@@ -101,6 +101,35 @@ class GetMySubscriptionUseCase:
         return MySubscription(synthesized, free.display_name if free else "Free")
 
 
+class GetPlanNamesUseCase:
+    """The display name of each user's plan (the admin's user list)."""
+
+    def __init__(
+        self,
+        plans: PlanRepositoryInterface,
+        subscriptions: SubscriptionRepositoryInterface,
+    ):
+        self.plans = plans
+        self.subscriptions = subscriptions
+
+    def execute(self, user_ids: list[int]) -> dict[int, str]:
+        """Each user's plan, keyed by id: the plan of their active
+        subscription, or the free plan if they have none or its plan no
+        longer exists."""
+        free = self.plans.get_by_name(FREE_PLAN_NAME)
+        free_name = free.display_name if free else "Free"
+        names = dict.fromkeys(user_ids, free_name)
+        plan_names: dict[int, str] = {}
+        for subscription in self.subscriptions.get_active_by_user_ids(user_ids):
+            if subscription.plan_id not in plan_names:
+                plan = self.plans.get_by_id(subscription.plan_id)
+                plan_names[subscription.plan_id] = (
+                    plan.display_name if plan else free_name
+                )
+            names[subscription.user_id] = plan_names[subscription.plan_id]
+        return names
+
+
 class SubscribeUseCase:
     """Direct subscription, no payment flow yet."""
 

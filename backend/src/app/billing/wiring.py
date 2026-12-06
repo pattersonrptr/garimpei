@@ -15,7 +15,7 @@ from src.app.billing.ports import (
     PlanRepositoryInterface,
     SubscriptionRepositoryInterface,
 )
-from src.app.billing.use_cases import GetUserPlanLimitsUseCase
+from src.app.billing.use_cases import GetPlanNamesUseCase, GetUserPlanLimitsUseCase
 
 
 def plans(db: Session) -> PlanRepositoryInterface:
@@ -29,3 +29,8 @@ def subscriptions(db: Session) -> SubscriptionRepositoryInterface:
 def user_plan_limits(db: Session) -> GetUserPlanLimitsUseCase:
     """Answers what a user's plan allows; what other modules need from billing."""
     return GetUserPlanLimitsUseCase(plans(db), subscriptions(db))
+
+
+def plan_names(db: Session) -> GetPlanNamesUseCase:
+    """Each user's plan name (the admin's user list)."""
+    return GetPlanNamesUseCase(plans(db), subscriptions(db))

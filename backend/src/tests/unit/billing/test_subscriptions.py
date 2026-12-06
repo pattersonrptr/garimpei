@@ -65,6 +65,13 @@ class FakeSubscriptions(SubscriptionRepositoryInterface):
             None,
         )
 
+    def get_active_by_user_ids(self, user_ids: list[int]) -> list[Subscription]:
+        return [
+            s
+            for s in self.rows.values()
+            if s.user_id in user_ids and s.status == "active"
+        ]
+
     def update(
         self, subscription_id: int, subscription: Subscription
     ) -> Subscription | None:

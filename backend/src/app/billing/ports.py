@@ -32,6 +32,11 @@ class SubscriptionRepositoryInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def get_active_by_user_ids(self, user_ids: list[int]) -> list[SubscriptionEntity]:
+        """The active subscriptions of these users."""
+        raise NotImplementedError
+
+    @abstractmethod
     def update(
         self, subscription_id: int, subscription: SubscriptionEntity
     ) -> SubscriptionEntity | None:

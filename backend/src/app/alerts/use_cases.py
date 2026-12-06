@@ -155,6 +155,17 @@ class CountPriceAlertsUseCase:
         return self.alerts.count(active_only=active_only)
 
 
+class CountAlertsByUserUseCase:
+    def __init__(self, alerts: PriceAlertRepositoryInterface):
+        self.alerts = alerts
+
+    def execute(self, user_ids: list[int]) -> dict[int, int]:
+        """How many alerts each user keeps (active or paused, soft-deleted
+        ones left out), keyed by id; 0 for a user without alerts."""
+        counts = self.alerts.count_by_user_ids(user_ids)
+        return {user_id: counts.get(user_id, 0) for user_id in user_ids}
+
+
 class UpdatePriceAlertUseCase:
     """Update an existing price alert, handling SearchConfig linking."""
 

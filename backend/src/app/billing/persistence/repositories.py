@@ -93,6 +93,17 @@ class SubscriptionRepository(SubscriptionRepositoryInterface):
             return _subscription_to_entity(sub)
         return None
 
+    def get_active_by_user_ids(self, user_ids: list[int]) -> list[SubscriptionEntity]:
+        subs = (
+            self.db.query(SubscriptionModel)
+            .filter(
+                SubscriptionModel.user_id.in_(user_ids),
+                SubscriptionModel.status == "active",
+            )
+            .all()
+        )
+        return [_subscription_to_entity(sub) for sub in subs]
+
     def update(
         self, subscription_id: int, subscription: SubscriptionEntity
     ) -> SubscriptionEntity | None:

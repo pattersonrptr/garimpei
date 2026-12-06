@@ -28,6 +28,7 @@ from src.app.alerts.ports import (
 )
 from src.app.alerts.use_cases import (
     CheckAlertLimitsUseCase,
+    CountAlertsByUserUseCase,
     CountPriceAlertsUseCase,
     CreatePriceAlertUseCase,
     DeletePriceAlertUseCase,
@@ -178,3 +179,8 @@ class CatalogAlertChecks(PriceAlertChecks):
 def count_price_alerts(db: Session) -> CountPriceAlertsUseCase:
     """How many alerts there are (the admin summary)."""
     return CountPriceAlertsUseCase(price_alerts(db))
+
+
+def count_alerts_by_user(db: Session) -> CountAlertsByUserUseCase:
+    """How many alerts each user keeps (the admin's user list)."""
+    return CountAlertsByUserUseCase(price_alerts(db))
