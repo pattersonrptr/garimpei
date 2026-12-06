@@ -43,7 +43,7 @@ test.describe('Administrator stories', () => {
     await page.getByRole('checkbox', { name: /select all rows/i }).check()
     await page.getByRole('button', { name: /delete selected \(2\)/i }).click()
     await page.getByRole('dialog').getByRole('button', { name: /confirm|delete/i }).click()
-    await expect(page.getByText(/2 products deleted/i)).toBeVisible()
+    await expect(page.getByText(/2 listings deleted/i)).toBeVisible()
   })
 
   test('G: "select all" offers bulk actions on the users page too', async ({

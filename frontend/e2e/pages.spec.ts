@@ -12,18 +12,18 @@ test('a mistyped address shows a "page not found" page', async ({ page }) => {
 })
 
 // ===========================================================================
-// Products page
+// Listings page ("Anúncios", #312): look up and delete only
 // ===========================================================================
 
-test.describe('Products page', () => {
+test.describe('Listings page', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     await page.goto('/products')
   })
 
-  test('displays the products page with header', async ({
+  test('displays the listings page with header', async ({
     authenticatedPage: page,
   }) => {
-    await expect(page.getByText('Products')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Listings' })).toBeVisible()
   })
 
   test('shows column headers in the table', async ({
@@ -48,32 +48,17 @@ test.describe('Products page', () => {
     await expect(page.getByRole('button', { name: /clear/i })).toBeVisible()
   })
 
-  test('edit product modal opens and saves', async ({
+  test('the listings page has no edit action', async ({
     authenticatedPage: page,
   }) => {
     // Wait for rows to load
     await page.waitForSelector('[role="row"]', { timeout: 10_000 })
 
-    // Click the first edit button available
-    const editButton = page.getByRole('button', { name: /edit/i }).first()
-    await editButton.click()
-
-    // Modal should open with title starting with "Edit Product"
-    await expect(page.getByText(/Edit Product/)).toBeVisible()
-
-    // Verify form fields are present
-    await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'URL' })).toBeVisible()
-
-    // Save without changes — should succeed with the PUT fix
-    await page.getByRole('button', { name: /save/i }).click()
-
-    await expect(page.getByText(/product updated/i)).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(page.getByRole('button', { name: 'Delete' }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
   })
 
-  test('delete product with confirmation', async ({
+  test('delete listing with confirmation', async ({
     authenticatedPage: page,
   }) => {
     // Wait for rows to load
@@ -85,13 +70,13 @@ test.describe('Products page', () => {
 
     // Confirm the deletion inside the dialog
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText(/Delete Product/i)).toBeVisible()
+    await expect(dialog.getByText(/Delete Listing/i)).toBeVisible()
     await dialog.getByRole('button', { name: /delete/i }).click()
 
     // Either success or failure snackbar should appear (failure is possible
-    // when the product has related notification_logs — FK constraint)
+    // when the listing has related notification_logs — FK constraint)
     await expect(
-      page.getByText(/product deleted|failed to delete/i),
+      page.getByText(/listing deleted|failed to delete/i),
     ).toBeVisible({ timeout: 5000 })
   })
 })
@@ -107,7 +92,7 @@ test.describe('Admin pages', () => {
     const menu = page.locator('.MuiDrawer-root').first()
     await expect(menu.locator('.MuiListItemButton-root')).toHaveCount(5)
     await page.getByRole('button', { name: /toggle|menu|sidebar/i }).first().click()
-    for (const name of ['Admin Dashboard', 'Products', 'Users', 'Search Configs', 'Source Websites']) {
+    for (const name of ['Admin Dashboard', 'Listings', 'Users', 'Search Configs', 'Source Websites']) {
       await expect(menu.getByText(name, { exact: true })).toBeVisible()
     }
     for (const gone of ['My Alerts', 'Plans', 'Dashboard']) {
