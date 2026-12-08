@@ -3,20 +3,15 @@
 know, such as imported books. One request per ISBN, edition level, keyless.
 """
 
-import re
-
 import requests
 
+from src.app.catalog.adapters.parsing import text as _text
+from src.app.catalog.adapters.parsing import year as _year
 from src.app.catalog.entities import BookMetadata
 from src.app.catalog.ports import BookMetadataGateway, BookMetadataUnavailableError
 
 BASE_URL = "https://openlibrary.org/api/books"
 DEFAULT_TIMEOUT_SECONDS = 10.0
-_YEAR = re.compile(r"\b(\d{4})\b")
-
-
-def _text(value: object) -> str | None:
-    return value.strip() or None if isinstance(value, str) else None
 
 
 def _names(entries: object) -> tuple[str, ...]:
@@ -24,11 +19,6 @@ def _names(entries: object) -> tuple[str, ...]:
         return ()
     names = (_text(e.get("name")) for e in entries if isinstance(e, dict))
     return tuple(name for name in names if name)
-
-
-def _year(publish_date: object) -> int | None:
-    match = _YEAR.search(publish_date) if isinstance(publish_date, str) else None
-    return int(match.group(1)) if match else None
 
 
 class OpenLibraryBooks(BookMetadataGateway):

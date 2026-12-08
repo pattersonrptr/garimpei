@@ -5,7 +5,8 @@
 
 import requests
 
-from src.app.catalog.adapters.open_library_books import _text, _year
+from src.app.catalog.adapters.parsing import text as _text
+from src.app.catalog.adapters.parsing import year as _year
 from src.app.catalog.entities import BookEdition, BookWork
 from src.app.catalog.isbn import InvalidIsbnError, normalize_isbn
 from src.app.catalog.ports import BookEditionsGateway, BookMetadataUnavailableError

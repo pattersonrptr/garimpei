@@ -68,6 +68,7 @@ jobs:
             src/app/catalog/adapters/open_library_books.py \
             src/app/catalog/editions.py \
             src/app/catalog/adapters/open_library_editions.py \
+            src/app/catalog/adapters/parsing.py \
             src/app/alerts/entities.py \
             src/app/alerts/use_cases.py \
             src/app/alerts/http/validators.py \
