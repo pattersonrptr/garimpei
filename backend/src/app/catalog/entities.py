@@ -164,6 +164,29 @@ class BookMetadata:
 
 
 @dataclass(frozen=True, kw_only=True)
+class BookWork:
+    """A book in all its editions, as a title search finds it (6e-5)."""
+
+    work_id: str
+    title: str
+    authors: tuple[str, ...] = ()
+    cover_url: str | None = None
+    edition_count: int = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class BookEdition:
+    """One edition of a work, identified by its ISBN-13 (6e-5)."""
+
+    isbn13: str
+    title: str
+    subtitle: str | None = None
+    publisher: str | None = None
+    year: int | None = None
+    cover_url: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
 class QueuedProduct:
     """A product a collector should look up at a store, and when that store last
     gave it a price (None: never). Collectors check the stalest first."""

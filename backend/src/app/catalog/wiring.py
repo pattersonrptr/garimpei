@@ -14,6 +14,7 @@ from src.app.catalog.adapters.celery_price_lookups import (
 )
 from src.app.catalog.adapters.open_library_books import OpenLibraryBooks
 from src.app.catalog.adapters.open_library_covers import OpenLibraryCovers
+from src.app.catalog.adapters.open_library_editions import OpenLibraryEditions
 from src.app.catalog.adapters.stores import StoreDirectoryOverStores
 from src.app.catalog.book_additions import AddBookUseCase
 from src.app.catalog.covers import BookMetadataWithCover, FillMissingCoversUseCase
@@ -27,7 +28,9 @@ from src.app.catalog.persistence.repositories import (
 )
 from src.app.catalog.ports import (
     BookCatalogReader,
+    BookEditionsGateway,
     BookMetadataGateway,
+    CatalogIsbns,
     ListingScope,
     PriceHistoryRepositoryInterface,
     PriceLookups,
@@ -74,6 +77,16 @@ def book_metadata() -> BookMetadataGateway:
         FallbackBookMetadata(BrasilApiBookMetadata(), OpenLibraryBooks()),
         OpenLibraryCovers(),
     )
+
+
+def book_editions() -> BookEditionsGateway:
+    """Where a title search finds works and their editions (6e-5)."""
+    return OpenLibraryEditions()
+
+
+def catalog_isbns(db: Session) -> CatalogIsbns:
+    """Which ISBNs the catalog already has."""
+    return CanonicalProductRepository(db)
 
 
 def fill_missing_covers(db: Session) -> FillMissingCoversUseCase:
