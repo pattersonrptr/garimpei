@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { addBookMessage, isbnQuery } from "@/lib/addBook";
+import { addBookReturnPath } from "@/lib/editions";
 import { addBook } from "@/lib/booksApi";
 import { requireSession } from "@/lib/session";
 
@@ -14,7 +15,10 @@ export interface AddBookFormState {
 export async function addBookAction(_: AddBookFormState, form: FormData): Promise<AddBookFormState> {
   const isbn = isbnQuery(String(form.get("isbn") ?? ""));
   if (!isbn) return { error: "Esse ISBN não é válido. Confira os números." };
-  const here = `/busca?${new URLSearchParams({ q: isbn })}`;
+  // Sign-in comes back to the page the form was on (the search or a work's
+  // editions, 6e-5b); only paths inside the site.
+  const back = form.get("back");
+  const here = addBookReturnPath(typeof back === "string" ? back : null, isbn);
   const session = await requireSession(here);
   const added = await addBook(session, here, isbn);
   if (!added.ok) return { error: addBookMessage(added.error) };
