@@ -56,3 +56,29 @@ export interface SearchResult {
   books: BookSummary[];
   total: number;
 }
+
+/** A book in all its editions, as a title search finds it (6e-5). */
+export interface Work {
+  workId: string;
+  title: string;
+  authors: string[];
+  coverUrl: string | null;
+  editionCount: number;
+}
+
+/** One edition of a work; ``inCatalog``: its book page already exists. */
+export interface Edition {
+  isbn13: string;
+  title: string;
+  subtitle: string | null;
+  publisher: string | null;
+  year: number | null;
+  coverUrl: string | null;
+  inCatalog: boolean;
+}
+
+/** Open Library may be down: pages say so instead of failing. */
+export type Lookup<T> =
+  | { status: "ok"; value: T }
+  | { status: "not_found" }
+  | { status: "unavailable" };

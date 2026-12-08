@@ -247,6 +247,19 @@ img {
   padding: var(--s6) 0;
 }
 
+/* Search by title, pick an edition (6e-5b) */
+.other-editions {
+  padding: var(--s4) 0;
+}
+.edition-action {
+  display: inline-grid;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.edition .badge {
+  margin-right: var(--s2);
+}
+
 .pager {
   display: flex;
   justify-content: space-between;

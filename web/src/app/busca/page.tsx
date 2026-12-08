@@ -5,6 +5,7 @@ import { AddBookForm } from "@/components/AddBookForm";
 import { BookCard } from "@/components/BookCard";
 import { TopBar } from "@/components/TopBar";
 import { isbnQuery } from "@/lib/addBook";
+import { otherEditionsHref } from "@/lib/editions";
 import { PAGE_SIZE, searchBooks } from "@/lib/api";
 import { plural } from "@/lib/format";
 
@@ -28,6 +29,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const pages = Math.ceil(total / PAGE_SIZE);
   // An ISBN the catalog does not have yet: offer to search its prices (6e-4).
   const missingIsbn = books.length === 0 ? isbnQuery(query) : null;
+  // Always offered: the catalog may hold another edition (6e-5b, decision 15).
+  const editionsHref = otherEditionsHref(query);
   const pageHref = (n: number) =>
     `/busca?${new URLSearchParams({ q: query, pagina: String(n) })}`;
 
@@ -72,6 +75,17 @@ export default async function SearchPage({ searchParams }: Props) {
             </span>
             {page < pages ? <Link href={pageHref(page + 1)}>Próximos →</Link> : <span />}
           </nav>
+        )}
+
+        {editionsHref && (
+          <p className="other-editions">
+            {books.length > 0 && (
+              <span className="muted">Não achou a edição que procura? </span>
+            )}
+            <Link href={editionsHref} className={books.length > 0 ? undefined : "button"}>
+              Procurar outras edições
+            </Link>
+          </p>
         )}
       </main>
     </>

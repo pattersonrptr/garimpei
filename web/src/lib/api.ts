@@ -4,9 +4,12 @@ import type {
   BookDetail,
   BookSummary,
   DailyLow,
+  Edition,
+  Lookup,
   Offer,
   SearchResult,
   Verdict,
+  Work,
 } from "@/lib/types";
 
 /** The backend, as the Next.js server reaches it (never the browser). */
@@ -122,4 +125,57 @@ export async function listBooks(): Promise<BookSummary[]> {
     const total = ((body?.meta as Json)?.total as number) ?? 0;
     if (data.length === 0 || books.length >= total) return books;
   }
+}
+
+/** A read that may find nothing (404) or a source that is down (503). */
+async function lookup(path: string): Promise<Lookup<Json[]>> {
+  const response = await fetch(`${API_URL}${path}`, {
+    next: { revalidate: REVALIDATE_SECONDS },
+    headers: { Accept: "application/vnd.api+json" },
+  });
+  if (response.status === 404) return { status: "not_found" };
+  if (response.status === 503) return { status: "unavailable" };
+  if (!response.ok) throw new Error(`GET ${path} answered ${response.status}`);
+  const body = (await response.json()) as Json;
+  return { status: "ok", value: (body.data as Json[]) ?? [] };
+}
+
+/** Works (a book in all its editions) for a title, from Open Library (6e-5). */
+export async function searchWorks(query: string): Promise<Lookup<Work[]>> {
+  const found = await lookup(`/books/works?${new URLSearchParams({ q: query })}`);
+  if (found.status !== "ok") return found;
+  return {
+    status: "ok",
+    value: found.value.map((item) => {
+      const a = item.attributes as Json;
+      return {
+        workId: item.id as string,
+        title: a.title as string,
+        authors: (a.authors as string[]) ?? [],
+        coverUrl: (a.cover_url as string | null) ?? null,
+        editionCount: (a.edition_count as number) ?? 0,
+      };
+    }),
+  };
+}
+
+/** A work's editions, Brazilian first (the backend's order). */
+export async function getEditions(workId: string): Promise<Lookup<Edition[]>> {
+  const found = await lookup(`/books/works/${encodeURIComponent(workId)}/editions`);
+  if (found.status !== "ok") return found;
+  return {
+    status: "ok",
+    value: found.value.map((item) => {
+      const a = item.attributes as Json;
+      return {
+        isbn13: a.isbn13 as string,
+        title: a.title as string,
+        subtitle: (a.subtitle as string | null) ?? null,
+        publisher: (a.publisher as string | null) ?? null,
+        year: num(a.year),
+        coverUrl: (a.cover_url as string | null) ?? null,
+        inCatalog: Boolean(a.in_catalog),
+      };
+    }),
+  };
 }
