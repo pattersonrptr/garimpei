@@ -1,3 +1,7 @@
+# Ports are published on 127.0.0.1 only: Docker-published ports bypass the
+# host firewall, so 0.0.0.0 would expose the dev database and Redis to any
+# network the machine joins. Need another device? Use a local override file.
+
 services:
   # ── Backend API ──────────────────────────────────────────────────────────
   web:
@@ -7,7 +11,7 @@ services:
         BUILD_ENV: dev
     container_name: web
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       - db
       - redis
@@ -114,7 +118,7 @@ services:
     environment:
       - CELERY_BROKER_URL=redis://redis:6379/0
     ports:
-      - "5555:5555"
+      - "127.0.0.1:5555:5555"
     command: celery -A src.celery.tasks flower --port=5555
 
   # ── PostgreSQL ───────────────────────────────────────────────────────────
@@ -128,7 +132,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     restart: unless-stopped
 
   # ── Mailpit (local email inbox for development) ─────────────────────────
@@ -136,14 +140,14 @@ services:
     image: axllent/mailpit:v1.27.0
     container_name: mailpit
     ports:
-      - "${MAILPIT_UI_PORT:-8026}:8025" # web UI; SMTP (1025) stays inside the compose network
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025" # web UI; SMTP (1025) stays inside the compose network
 
   # ── Redis ────────────────────────────────────────────────────────────────
   redis:
     image: redis:alpine
     container_name: redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     # Keeps the collectors' per-store state (day done, week-long pauses).
     volumes:
       - redisdata:/data
@@ -155,7 +159,7 @@ services:
       context: ./web
     container_name: site
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - web
     environment:
@@ -177,7 +181,7 @@ services:
     image: product-tracker-front
     container_name: product-tracker-front
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     depends_on:
       - web
     restart: unless-stopped
