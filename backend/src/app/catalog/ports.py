@@ -6,8 +6,10 @@ from sqlalchemy import ColumnElement
 from src.app.catalog.entities import (
     AlertEvaluation,
     BookDetail,
+    BookEdition,
     BookMetadata,
     BookSummary,
+    BookWork,
     CanonicalProduct,
     DailyLow,
     IdentifierKind,
@@ -273,6 +275,27 @@ class BookMetadataGateway(ABC):
             BookMetadataUnavailableError: the source could not be reached or failed.
         """
         raise NotImplementedError
+
+
+class BookEditionsGateway(ABC):
+    """Where a title search finds works and a work lists its editions (6e-5).
+
+    Raises BookMetadataUnavailableError when the source cannot answer.
+    """
+
+    @abstractmethod
+    def search_works(self, term: str, limit: int) -> list[BookWork]: ...
+
+    @abstractmethod
+    def editions_of(self, work_id: str) -> list[BookEdition] | None:
+        """The work's editions; None when the source does not know the work."""
+
+
+class CatalogIsbns(ABC):
+    """Which of these ISBN-13s the catalog already has."""
+
+    @abstractmethod
+    def existing(self, isbns: list[str]) -> set[str]: ...
 
 
 class CanonicalProductRepositoryInterface(ABC):

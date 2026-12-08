@@ -5,6 +5,7 @@ no personal data, page size capped. This module is the composition root for
 the catalog's read model.
 """
 
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -20,9 +21,16 @@ from src.app.catalog.book_additions import (
     DailyCapReachedError,
     UserDailyLimitReachedError,
 )
+from src.app.catalog.editions import (
+    EditionChoice,
+    ListEditionsUseCase,
+    SearchWorksUseCase,
+    WorkNotFoundError,
+)
 from src.app.catalog.entities import (
     BookDetail,
     BookSummary,
+    BookWork,
     CanonicalProduct,
     DailyLow,
     IdentifierKind,
@@ -32,6 +40,7 @@ from src.app.catalog.entities import (
 from src.app.catalog.isbn import InvalidIsbnError
 from src.app.catalog.ports import (
     BookCatalogReader,
+    BookEditionsGateway,
     BookMetadataGateway,
     BookMetadataUnavailableError,
     PriceLookups,
@@ -61,6 +70,11 @@ def get_book_catalog(db=Depends(get_db)) -> BookCatalogReader:
 def get_book_metadata_gateway() -> BookMetadataGateway:
     """The book metadata source (overridden in tests)."""
     return wiring.book_metadata()
+
+
+def get_book_editions_gateway() -> BookEditionsGateway:
+    """Where a title search finds works and editions (overridden in tests)."""
+    return wiring.book_editions()
 
 
 def get_price_lookups() -> PriceLookups:
@@ -268,6 +282,80 @@ def add_book(
         status_code=201 if result.added else 200,
         content={"data": _added(result.book)},
         media_type=JSONAPI,
+    )
+
+
+# Open Library work ids look like OL1003040W; anything else never reaches it.
+WORK_ID = re.compile(r"OL\d+W")
+
+
+def _work(work: BookWork) -> dict:
+    return {
+        "type": "works",
+        "id": work.work_id,
+        "attributes": {
+            "title": work.title,
+            "authors": list(work.authors),
+            "cover_url": work.cover_url,
+            "edition_count": work.edition_count,
+        },
+    }
+
+
+def _edition(choice: EditionChoice) -> dict:
+    edition = choice.edition
+    return {
+        "type": "editions",
+        "id": edition.isbn13,
+        "attributes": {
+            "isbn13": edition.isbn13,
+            "title": edition.title,
+            "subtitle": edition.subtitle,
+            "publisher": edition.publisher,
+            "year": edition.year,
+            "cover_url": edition.cover_url,
+            "in_catalog": choice.in_catalog,
+        },
+    }
+
+
+def _work_not_found(work_id: str) -> JSONResponse:
+    return _error(404, "WORK_NOT_FOUND", "Work not found", f"No work {work_id}")
+
+
+@router.get("/works")
+def search_works(
+    q: str = Query(..., min_length=2, description="Title or author"),
+    source: BookEditionsGateway = Depends(get_book_editions_gateway),
+):
+    """Works (a book in all its editions) matching a title, from Open Library
+    (Phase 6, slice 6e-5). Public; 503 when the source is down."""
+    try:
+        works = SearchWorksUseCase(source).execute(q)
+    except BookMetadataUnavailableError as exc:
+        return _error(503, "METADATA_UNAVAILABLE", "Try again later", str(exc))
+    return JSONResponse(content={"data": [_work(w) for w in works]}, media_type=JSONAPI)
+
+
+@router.get("/works/{work_id}/editions")
+def list_editions(
+    work_id: str,
+    db=Depends(get_db),
+    source: BookEditionsGateway = Depends(get_book_editions_gateway),
+):
+    """A work's editions, Brazilian first, each marked when already in the
+    catalog (Phase 6, slice 6e-5). Public; 404 for an unknown work."""
+    if not WORK_ID.fullmatch(work_id):
+        return _work_not_found(work_id)
+    use_case = ListEditionsUseCase(source, wiring.catalog_isbns(db))
+    try:
+        editions = use_case.execute(work_id)
+    except WorkNotFoundError:
+        return _work_not_found(work_id)
+    except BookMetadataUnavailableError as exc:
+        return _error(503, "METADATA_UNAVAILABLE", "Try again later", str(exc))
+    return JSONResponse(
+        content={"data": [_edition(e) for e in editions]}, media_type=JSONAPI
     )
 
 

@@ -35,6 +35,7 @@ from src.app.catalog.ports import (
     BookCatalogReader,
     BookCovers,
     CanonicalProductRepositoryInterface,
+    CatalogIsbns,
     CollectionQueueRepositoryInterface,
     ListingScope,
     PriceHistoryRepositoryInterface,
@@ -515,11 +516,25 @@ class CanonicalProductRepository(
     CanonicalProductRepositoryInterface,
     CollectionQueueRepositoryInterface,
     BookCovers,
+    CatalogIsbns,
 ):
     """SQLAlchemy implementation of the canonical product ports."""
 
     def __init__(self, db: Session):
         self.db = db
+
+    def existing(self, isbns: list[str]) -> set[str]:
+        if not isbns:
+            return set()
+        rows = (
+            self.db.query(ProductIdentifierModel.value)
+            .filter(
+                ProductIdentifierModel.kind == IdentifierKind.ISBN13.value,
+                ProductIdentifierModel.value.in_(isbns),
+            )
+            .all()
+        )
+        return {value for (value,) in rows}
 
     def get_by_identifier(
         self, kind: IdentifierKind, value: str
