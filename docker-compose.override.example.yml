@@ -2,8 +2,8 @@
 # (gitignored); Compose reads it automatically on every `docker compose` call.
 #
 # Example: this machine already runs PostgreSQL on 5432, so the dev database
-# is published on 5434 instead.
+# is published on 5434 instead (loopback only, like docker-compose.yml).
 services:
   db:
     ports: !override
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
