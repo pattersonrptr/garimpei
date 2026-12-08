@@ -36,4 +36,6 @@ with engine.connect() as conn:
 print('✓ Sequences synced')
 "
 
-uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+# Watch only the code: the bind mount also holds .venv and caches, and
+# StatReload polls every file it watches.
+uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir src
