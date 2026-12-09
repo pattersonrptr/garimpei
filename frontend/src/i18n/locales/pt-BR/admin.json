@@ -120,7 +120,7 @@
     "searchHint": "Filtrar pelo termo de busca"
   },
   "sourceWebsites": {
-    "title": "Sites de origem",
+    "title": "Lojas",
     "new": "Adicionar site",
     "newTitle": "Novo site de origem",
     "loadFailed": "Não foi possível carregar os sites de origem.",
@@ -149,6 +149,13 @@
       "bulkDeleteTitle": "Excluir sites",
       "bulkDeleteMessage_one": "Tem certeza de que quer excluir {{count}} site?",
       "bulkDeleteMessage_other": "Tem certeza de que quer excluir {{count}} sites?"
+    },
+    "collection": {
+      "lastRun": "Última coleta",
+      "offers": "Ofertas",
+      "lastError": "Último erro",
+      "pause": "Pausa",
+      "pausedUntil": "Pausada até {{date}}"
     }
   },
   "catalog": {

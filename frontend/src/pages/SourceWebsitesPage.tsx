@@ -21,7 +21,7 @@ import {
   type GridPaginationModel,
   type GridRowSelectionModel,
 } from '@mui/x-data-grid'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSnackbar } from 'notistack'
 import { useTranslation } from 'react-i18next'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
@@ -29,8 +29,10 @@ import { GenericFormModal } from '@/components/common/GenericFormModal'
 import { PageHeader } from '@/components/common/PageHeader'
 import { usePaginatedResource } from '@/hooks/usePaginatedResource'
 import { firstApiError } from '@/lib/apiErrors'
+import { formatDay, today } from '@/lib/formatters'
 import { logger } from '@/lib/logger'
 import { EMPTY_SELECTION, selectedRowIds } from '@/lib/selection'
+import { getStoreRunState } from '@/services/storeRunStateService'
 import {
   createSourceWebsite,
   deleteSourceWebsite,
@@ -41,6 +43,7 @@ import type {
   SourceWebsite,
   SourceWebsiteCreatePayload,
   SourceWebsiteUpdatePayload,
+  StoreRunState,
 } from '@/types/sourceWebsite'
 
 // ---------------------------------------------------------------------------
@@ -58,6 +61,36 @@ const defaultForm: FormState = { name: '', baseUrl: '', isActive: true }
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
+
+const NONE = '—'
+
+/**
+ * Each listed store's collection state (6f-2c), by store name; a store whose
+ * state cannot be loaded is simply missing (its columns show "—").
+ */
+function useStoreRunStates(stores: SourceWebsite[]): Record<string, StoreRunState> {
+  const [states, setStates] = useState<Record<string, StoreRunState>>({})
+
+  useEffect(() => {
+    let cancelled = false
+    void Promise.allSettled(stores.map((store) => getStoreRunState(store.name))).then(
+      (results) => {
+        if (cancelled) return
+        const loaded: Record<string, StoreRunState> = {}
+        results.forEach((result, i) => {
+          if (result.status === 'fulfilled') loaded[stores[i].name] = result.value
+          else logger.warn('Failed to load a store run state', { name: stores[i].name })
+        })
+        setStates(loaded)
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [stores])
+
+  return states
+}
 
 export function SourceWebsitesPage() {
   const { enqueueSnackbar } = useSnackbar()
@@ -96,6 +129,7 @@ export function SourceWebsitesPage() {
   )
 
   const { items, total, loading, error, reload } = usePaginatedResource(fetcher)
+  const runStates = useStoreRunStates(items)
 
   // ---------------------------------------------------------------------------
   // Helpers
@@ -272,6 +306,43 @@ export function SourceWebsitesPage() {
           size="small"
         />
       ),
+    },
+    {
+      field: 'lastRun',
+      headerName: t('collection.lastRun'),
+      width: 130,
+      sortable: false,
+      valueGetter: (_value, row) => runStates[row.name]?.lastRun ?? null,
+      valueFormatter: (value: string | null) => (value ? formatDay(value) : NONE),
+    },
+    {
+      field: 'lastOfferCount',
+      headerName: t('collection.offers'),
+      width: 90,
+      type: 'number',
+      sortable: false,
+      valueGetter: (_value, row) => runStates[row.name]?.lastOfferCount ?? null,
+      valueFormatter: (value: number | null) => (value === null ? NONE : String(value)),
+    },
+    {
+      field: 'lastError',
+      headerName: t('collection.lastError'),
+      flex: 1,
+      minWidth: 180,
+      sortable: false,
+      valueGetter: (_value, row) => runStates[row.name]?.lastError ?? null,
+      valueFormatter: (value: string | null) => value ?? NONE,
+    },
+    {
+      field: 'pausedUntil',
+      headerName: t('collection.pause'),
+      width: 200,
+      sortable: false,
+      valueGetter: (_value, row) => runStates[row.name]?.pausedUntil ?? null,
+      valueFormatter: (value: string | null) =>
+        value && today() < value
+          ? t('collection.pausedUntil', { date: formatDay(value) })
+          : NONE,
     },
     {
       field: 'actions',

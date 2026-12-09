@@ -55,3 +55,23 @@ export function formatShortDateTime(isoString: string): string {
     minute: '2-digit',
   })
 }
+
+/**
+ * Format a calendar day sent as "YYYY-MM-DD" (no time, no zone): "16/12/2026"
+ * (pt-BR). Read as a local day, so it never shifts to the day before.
+ */
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date).toLocaleDateString(currentLanguage(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+/** Today's local calendar day as "YYYY-MM-DD". */
+export function today(): string {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
