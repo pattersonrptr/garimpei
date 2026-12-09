@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -89,3 +89,25 @@ class StoresCollectionResponse(CollectionResponse):
     """Response schema for a collection of source websites."""
 
     data: list[StoreResource]  # type: ignore[assignment]
+
+
+class StoreRunStateAttributes(BaseModel):
+    """A store's collection state (Phase 6, slice 6f-2a): read and replaced
+    whole, so every field is part of each request."""
+
+    last_run: date | None = None
+    last_blocked: date | None = None
+    paused_until: date | None = None
+    failed_on: date | None = None
+    failed_attempts: int = Field(default=0, ge=0)
+    last_offer_count: int | None = Field(default=None, ge=0)
+    last_error: str | None = None
+
+
+class StoreRunStateData(BaseModel):
+    type: str
+    attributes: StoreRunStateAttributes
+
+
+class StoreRunStateRequest(BaseModel):
+    data: StoreRunStateData

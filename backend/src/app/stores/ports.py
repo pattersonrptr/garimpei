@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from src.app.stores.entities import Store
+from src.app.stores.entities import Store, StoreRunState
 
 
 class StoreHasOffersError(Exception):
@@ -116,3 +116,15 @@ class StoreRepositoryInterface(ABC):
             StoreHasOffersError: When the store still has offers; it is kept
         """
         raise NotImplementedError
+
+
+class StoreRunStateRepositoryInterface(ABC):
+    """Each store's collection state."""
+
+    @abstractmethod
+    def get(self, store_id: int) -> StoreRunState | None:
+        """The store's saved state; None if none was saved."""
+
+    @abstractmethod
+    def save(self, store_id: int, state: StoreRunState) -> None:
+        """Replace the store's state."""
