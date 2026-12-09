@@ -84,3 +84,20 @@ describe('Sidebar — Catalog first', () => {
     expect(screen.getByTestId('path')).toHaveTextContent('/admin/catalog')
   })
 })
+
+describe('Sidebar — stores screen', () => {
+  it('names the stores screen "Stores" in English', () => {
+    renderMenu()
+
+    expect(screen.getByRole('button', { name: 'Stores' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Source Websites' })).not.toBeInTheDocument()
+  })
+
+  it('names the stores screen "Lojas" in Portuguese', async () => {
+    await i18n.changeLanguage('pt-BR')
+    renderMenu()
+
+    expect(screen.getByRole('button', { name: 'Lojas' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sites' })).not.toBeInTheDocument()
+  })
+})

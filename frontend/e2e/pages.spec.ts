@@ -93,7 +93,7 @@ test.describe('Admin pages', () => {
     await expect(menu.locator('.MuiListItemButton-root')).toHaveCount(6)
     await page.getByRole('button', { name: /toggle|menu|sidebar/i }).first().click()
     await expect(menu.locator('.MuiListItemButton-root').first()).toHaveText('Catalog')
-    for (const name of ['Catalog', 'Admin Dashboard', 'Listings', 'Users', 'Search Configs', 'Source Websites']) {
+    for (const name of ['Catalog', 'Admin Dashboard', 'Listings', 'Users', 'Search Configs', 'Stores']) {
       await expect(menu.getByText(name, { exact: true })).toBeVisible()
     }
     for (const gone of ['My Alerts', 'Plans', 'Dashboard']) {
@@ -119,7 +119,7 @@ test.describe('Admin pages', () => {
     authenticatedPage: page,
   }) => {
     await page.goto('/admin/source-websites')
-    await expect(page.getByText('Source Websites')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Stores' })).toBeVisible()
     await expect(
       page.getByRole('button', { name: /add website/i }),
     ).toBeVisible()
@@ -155,7 +155,7 @@ test.describe('Source Websites CRUD', () => {
 
   test.beforeEach(async ({ authenticatedPage: page }) => {
     await page.goto('/admin/source-websites')
-    await expect(page.getByText('Source Websites')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Stores' })).toBeVisible()
   })
 
   test('creates a new source website', async ({ authenticatedPage: page }) => {
