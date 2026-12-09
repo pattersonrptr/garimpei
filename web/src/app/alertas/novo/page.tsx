@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewAlertForm } from "@/components/AlertForms";
+import { Cover } from "@/components/BookCard";
 import { TopBar } from "@/components/TopBar";
 import { getBook } from "@/lib/api";
 import { bookPath, formatPrice } from "@/lib/format";
@@ -39,7 +40,7 @@ export default async function NewAlertPage({ searchParams }: Props) {
         ) : (
           <>
             <div className="alert-product">
-              {book.coverUrl && <img src={book.coverUrl} alt="" width={56} />}
+              <Cover url={book.coverUrl} title={book.title} />
               <div>
                 <p className="alert-title">
                   <Link href={bookPath(book.isbn13, book.title)}>{book.title}</Link>
