@@ -124,7 +124,7 @@ the slices are proposed and get detailed (tests first) when they start.
 | 6f-2a | **Collection state in the backend** (backend), done #327 | Postgres keeps each store's run state (decision 16), read and written through the API: table `store_run_states` (one row per store, deleted with it), `GET`/`PUT /source-websites/name/{name}/run-state` (staff). Also the last run's offer count and error (decision 19) |
 | 6f-2b | **Scrapers keep the state through the backend** (scrapers), done #328 | `StoreRunLog` adapter over the API in place of Redis; it also sends each run's offer count and error (the backend keeps them since 6f-2a). A state the backend cannot give leaves the store for the next hour; one it cannot save is logged. One-time copy of the Redis state (`python -m src.collectors.copy_run_states` in the `scraper` container, author's call): done on the ideapad and the corsair Dec 9, then the module was deleted |
 | 6f-2c | **Admin Stores screen** (admin), done #329 | The Sites screen becomes "Lojas" (title and menu, author Dec 9) and gains last run, offers, last error and pause ("Pausada até …" while today is before the pause's end), one run-state request per store; a store whose state cannot load shows "—" |
-| 6f-3 | **Dashboard summary** (admin) | One line ("3 ok, 1 com problema") linking to Stores; the Flower button and the keyword-run numbers go |
+| 6f-3 | **Dashboard summary** (admin), done #331 | One line ("3 ok, 1 com problema") linking to Stores; the Flower button and the keyword-run numbers go. Rule (decision 20): only stores switched on count; ok = collected today or yesterday, no pause in effect, no last error; anything else (never collected, stale, paused, error, state unreadable) is a problem |
 | 6g | **Retire the keyword model** | After 6e. Convert book keyword alerts, then remove screen, API, schedule, scrapers and the unlinked listings, one small PR each |
 | — | Small: e2e tests clean up the alerts they create | `e2e_user` has 169 alerts piled up from test runs |
 
@@ -181,6 +181,12 @@ collecting.
     migration and one API shape; 6f-2b only starts sending them. The state
     lives in its own table, not in `source_websites`: it changes on every
     run, the store's settings almost never.
+20. **"Com problema" on the dashboard** (author left the rule to the agent,
+    Dec 9): only stores switched on count. A store is ok when it was collected
+    today or yesterday (today's run may not have come yet), is not paused and
+    its last run had no error; anything else is a problem, including a store
+    never collected (a keyword-only store left on, until 6g) and a state that
+    cannot be read. The rule lives in the admin (`lib/storeStatus.ts`).
 
 ## On the radar (before opening the site to the public, i.e. the AWS track)
 
