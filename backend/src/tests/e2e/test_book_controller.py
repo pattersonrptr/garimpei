@@ -13,8 +13,10 @@ from src.app.catalog.entities import (
 from src.app.catalog.persistence.models import PriceHistory as PriceHistoryModel
 from src.app.catalog.persistence.models import Product as ProductModel
 from src.app.catalog.persistence.repositories import CanonicalProductRepository
+from src.app.stores.persistence.models import Store as StoreModel
 
 ISBN13 = "9788535914849"
+NO_OFFERS_ISBN13 = "9788535902778"  # check digit computed
 
 
 @pytest.fixture
@@ -110,3 +112,61 @@ def test_index_lists_books_without_login(client, book_with_offer):
 
     assert response.status_code == 200
     assert [b["id"] for b in response.json()["data"]] == [ISBN13]
+
+
+def test_index_says_when_any_store_last_checked_the_book(
+    client, test_db, book_with_offer
+):
+    """The admin's catalog shows each book's last collection (6f-1a): the
+    latest check among all its offers, in UTC."""
+    other_store = StoreModel(
+        name="Other Store", base_url="https://other.example.com", is_active=True
+    )
+    test_db.add(other_store)
+    test_db.flush()
+    other_offer = ProductModel(
+        url="https://other/1984",
+        title="1984",
+        source_website_id=other_store.id,
+        condition="new",
+        canonical_product_id=book_with_offer.id,
+    )
+    test_db.add(other_offer)
+    test_db.flush()
+    # Newer than the fixture's check (now), so only the other store's counts
+    latest = datetime.now(UTC).replace(tzinfo=None, microsecond=0) + timedelta(hours=1)
+    test_db.add_all(
+        [
+            PriceHistoryModel(product_id=other_offer.id, price=40.0, created_at=latest),
+            PriceHistoryModel(
+                product_id=other_offer.id,
+                price=42.0,
+                created_at=latest - timedelta(days=3),
+            ),
+        ]
+    )
+    test_db.commit()
+
+    (book,) = client.get("/books/index").json()["data"]
+
+    checked_at = datetime.fromisoformat(book["attributes"]["last_checked_at"])
+    assert checked_at == latest.replace(tzinfo=UTC)
+
+
+def test_index_book_no_store_has_shows_no_last_check(client, test_db):
+    CanonicalProductRepository(test_db).create(
+        CanonicalProduct(
+            category=ProductCategory.BOOK,
+            title="Ghost in the Wires",
+            attributes={"authors": ["Kevin Mitnick"]},
+            identifiers=[
+                ProductIdentifier(kind=IdentifierKind.ISBN13, value=NO_OFFERS_ISBN13)
+            ],
+        )
+    )
+    test_db.commit()
+
+    (book,) = client.get("/books/index").json()["data"]
+
+    assert book["id"] == NO_OFFERS_ISBN13
+    assert book["attributes"]["last_checked_at"] is None
