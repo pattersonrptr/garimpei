@@ -135,15 +135,17 @@ def test_index_says_when_any_store_last_checked_the_book(
     test_db.flush()
     # Newer than the fixture's check (now), so only the other store's counts
     latest = datetime.now(UTC).replace(tzinfo=None, microsecond=0) + timedelta(hours=1)
-    test_db.add_all(
-        [
-            PriceHistoryModel(product_id=other_offer.id, price=40.0, created_at=latest),
-            PriceHistoryModel(
-                product_id=other_offer.id,
-                price=42.0,
-                created_at=latest - timedelta(days=3),
-            ),
-        ]
+    # Points are appended as collected: the older one first
+    test_db.add(
+        PriceHistoryModel(
+            product_id=other_offer.id,
+            price=42.0,
+            created_at=latest - timedelta(days=3),
+        )
+    )
+    test_db.flush()
+    test_db.add(
+        PriceHistoryModel(product_id=other_offer.id, price=40.0, created_at=latest)
     )
     test_db.commit()
 
