@@ -90,9 +90,10 @@ test.describe('Admin pages', () => {
     authenticatedPage: page,
   }) => {
     const menu = page.locator('.MuiDrawer-root').first()
-    await expect(menu.locator('.MuiListItemButton-root')).toHaveCount(5)
+    await expect(menu.locator('.MuiListItemButton-root')).toHaveCount(6)
     await page.getByRole('button', { name: /toggle|menu|sidebar/i }).first().click()
-    for (const name of ['Admin Dashboard', 'Listings', 'Users', 'Search Configs', 'Source Websites']) {
+    await expect(menu.locator('.MuiListItemButton-root').first()).toHaveText('Catalog')
+    for (const name of ['Catalog', 'Admin Dashboard', 'Listings', 'Users', 'Search Configs', 'Source Websites']) {
       await expect(menu.getByText(name, { exact: true })).toBeVisible()
     }
     for (const gone of ['My Alerts', 'Plans', 'Dashboard']) {

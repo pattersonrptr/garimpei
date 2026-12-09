@@ -11,6 +11,7 @@ import { ToSite } from '@/components/common/ToSite'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { useAuth } from '@/context/AuthContext'
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
+import { CatalogPage } from '@/pages/CatalogPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProductDetailPage } from '@/pages/ProductDetailPage'
@@ -84,6 +85,7 @@ export function AppRouter() {
         }
       >
         <Route path="/admin" element={<AdminDashboardPage />} />
+        <Route path="/admin/catalog" element={<CatalogPage />} />
         <Route path="/admin/users" element={<UsersPage />} />
         <Route path="/admin/search-configs" element={<SearchConfigsPage />} />
         <Route path="/admin/source-websites" element={<SourceWebsitesPage />} />

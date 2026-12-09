@@ -150,5 +150,33 @@
       "bulkDeleteMessage_one": "Tem certeza de que quer excluir {{count}} site?",
       "bulkDeleteMessage_other": "Tem certeza de que quer excluir {{count}} sites?"
     }
+  },
+  "catalog": {
+    "title": "Catálogo",
+    "subtitle": "Os livros do catálogo. Abra um para ver as ofertas.",
+    "loadFailed": "Não foi possível carregar o catálogo.",
+    "columns": {
+      "cover": "Capa",
+      "title": "Título",
+      "isbn": "ISBN",
+      "offers": "Ofertas",
+      "lowestNew": "Menor novo",
+      "lowestUsed": "Menor usado",
+      "lastCheck": "Última checagem"
+    },
+    "offers": {
+      "title": "Ofertas de {{title}}",
+      "none": "Nenhuma loja tem este livro ainda.",
+      "loadFailed": "Não foi possível carregar as ofertas.",
+      "store": "Loja",
+      "condition": "Condição",
+      "price": "Preço",
+      "stock": "Estoque",
+      "checkedAt": "Checado em",
+      "inStock": "Em estoque",
+      "outOfStock": "Sem estoque",
+      "open": "Abrir na loja",
+      "close": "Fechar"
+    }
   }
 }

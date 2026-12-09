@@ -233,7 +233,7 @@ workaround rule 9 forbids.
 | Estante Virtual | ISBN search returns the book page link; the book page shows "usados a partir de R$ 17,50", "novos a partir de R$ 20,00" and has JSON-LD | **Easy.** Collector 1 (2c) |
 | Livraria da Vila | VTEX store. Public catalog API (`/api/catalog_system/pub/products/search?fq=alternateIds_Ean:<isbn>`) returns the exact book, price and stock as JSON | **Easy, no HTML.** Candidate for 2d |
 | Martins Fontes | VTEX too, same public API returns the book | **Easy, no HTML.** Candidate for 2d (same adapter as Vila) |
-| Traça (`traca.com.br`) | Shopify store with used books. Search page lists the book with prices; its `robots.txt` points to an `agents.md` that invites agents through the Universal Commerce Protocol (UCP/MCP) | **Promising**, and it officially welcomes agents. Look at UCP before any HTML |
+| Traça (`traca.com.br`) | Shopify store with used books. Search page lists the book with prices; its `robots.txt` points to an `agents.md` that invites agents through the Universal Commerce Protocol (UCP/MCP) | **Promising**, and it officially welcomes agents. Look at UCP before any HTML. **Dropped Dec 9, 2026** (phase 6, decision 18): the product `.json` and even `agents.md` now answer 403 with a Cloudflare challenge |
 | Travessa | Finds the ISBN, but the price is not in the HTML (loaded by JavaScript) | Medium. Later |
 | Leitura | Answers with an anti-bot challenge page | Out for now (rule 9) |
 | Magalu | 403 even on `robots.txt` | Out; affiliate program later |
