@@ -150,5 +150,33 @@
       "bulkDeleteMessage_one": "Are you sure you want to delete {{count}} website?",
       "bulkDeleteMessage_other": "Are you sure you want to delete {{count}} websites?"
     }
+  },
+  "catalog": {
+    "title": "Catalog",
+    "subtitle": "The books in the catalog. Open one to see its offers.",
+    "loadFailed": "Could not load the catalog.",
+    "columns": {
+      "cover": "Cover",
+      "title": "Title",
+      "isbn": "ISBN",
+      "offers": "Offers",
+      "lowestNew": "Lowest new",
+      "lowestUsed": "Lowest used",
+      "lastCheck": "Last check"
+    },
+    "offers": {
+      "title": "Offers for {{title}}",
+      "none": "No store has this book yet.",
+      "loadFailed": "Could not load the offers.",
+      "store": "Store",
+      "condition": "Condition",
+      "price": "Price",
+      "stock": "Stock",
+      "checkedAt": "Checked at",
+      "inStock": "In stock",
+      "outOfStock": "Out of stock",
+      "open": "Open in the store",
+      "close": "Close"
+    }
   }
 }

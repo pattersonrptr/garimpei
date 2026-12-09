@@ -6,6 +6,7 @@
  */
 
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
+import MenuBookIcon from '@mui/icons-material/MenuBook'
 import ManageSearchIcon from '@mui/icons-material/ManageSearch'
 import InventoryIcon from '@mui/icons-material/Inventory'
 import PeopleIcon from '@mui/icons-material/People'
@@ -35,6 +36,7 @@ interface SidebarProps {
  * alerts and account on the site; the old user pages are gone.
  */
 const ADMIN_ITEMS = [
+  { label: 'nav.catalog', path: '/admin/catalog', icon: <MenuBookIcon /> },
   { label: 'nav.adminDashboard', path: '/admin', icon: <AdminPanelSettingsIcon /> },
   { label: 'nav.products', path: '/products', icon: <InventoryIcon /> },
   { label: 'nav.users', path: '/admin/users', icon: <PeopleIcon /> },

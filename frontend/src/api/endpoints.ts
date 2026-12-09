@@ -44,6 +44,7 @@ export const ENDPOINTS = {
     byId: (id: string) => `${BASE}/source-websites/${id}`,
   },
   books: {
+    index: `${BASE}/books/index`,
     byIsbn: (isbn: string) => `${BASE}/books/${encodeURIComponent(isbn)}`,
   },
   priceAlerts: {

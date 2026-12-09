@@ -12,6 +12,7 @@
     "signOutCancel": "Ficar"
   },
   "nav": {
+    "catalog": "Catálogo",
     "products": "Anúncios",
     "adminDashboard": "Painel admin",
     "users": "Usuários",

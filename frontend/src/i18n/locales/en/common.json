@@ -12,6 +12,7 @@
     "signOutCancel": "Stay"
   },
   "nav": {
+    "catalog": "Catalog",
     "products": "Listings",
     "adminDashboard": "Admin Dashboard",
     "users": "Users",
