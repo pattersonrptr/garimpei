@@ -16,3 +16,14 @@ export interface SourceWebsiteCreatePayload {
 }
 
 export type SourceWebsiteUpdatePayload = Partial<SourceWebsiteCreatePayload>
+
+/** A store's collection state (6f-2a): days as "YYYY-MM-DD". */
+export interface StoreRunState {
+  lastRun: string | null
+  lastBlocked: string | null
+  pausedUntil: string | null
+  failedOn: string | null
+  failedAttempts: number
+  lastOfferCount: number | null
+  lastError: string | null
+}

@@ -120,7 +120,7 @@
     "searchHint": "Filter by search term"
   },
   "sourceWebsites": {
-    "title": "Source Websites",
+    "title": "Stores",
     "new": "Add Website",
     "newTitle": "New Source Website",
     "loadFailed": "Failed to load source websites.",
@@ -149,6 +149,13 @@
       "bulkDeleteTitle": "Delete Source Websites",
       "bulkDeleteMessage_one": "Are you sure you want to delete {{count}} website?",
       "bulkDeleteMessage_other": "Are you sure you want to delete {{count}} websites?"
+    },
+    "collection": {
+      "lastRun": "Last run",
+      "offers": "Offers",
+      "lastError": "Last error",
+      "pause": "Pause",
+      "pausedUntil": "Paused until {{date}}"
     }
   },
   "catalog": {

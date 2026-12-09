@@ -42,6 +42,8 @@ export const ENDPOINTS = {
   sourceWebsites: {
     list: `${BASE}/source-websites/`,
     byId: (id: string) => `${BASE}/source-websites/${id}`,
+    runState: (name: string) =>
+      `${BASE}/source-websites/name/${encodeURIComponent(name)}/run-state`,
   },
   books: {
     index: `${BASE}/books/index`,
