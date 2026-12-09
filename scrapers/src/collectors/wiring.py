@@ -10,11 +10,11 @@ from src.collectors.api_sink import (
     ApiCollectionQueue,
     ApiOfferSink,
     ApiStoreDirectory,
+    ApiStoreRunLog,
     login,
 )
 from src.collectors.polite_http import PoliteHttpClient
 from src.collectors.ports import OfferSource
-from src.collectors.redis_run_log import RedisStoreRunLog
 from src.collectors.stores.estante_virtual import EstanteVirtualSource
 from src.collectors.stores.vtex import VtexSource
 from src.collectors.use_cases import CollectDaily, LookUpBook, StoreOutcome
@@ -52,7 +52,12 @@ def offer_sink() -> ApiOfferSink:
     return ApiOfferSink(*backend())
 
 
-def collect_daily(redis, today: date | None = None) -> list[StoreOutcome]:
+def run_log() -> ApiStoreRunLog:
+    """Each store's run state, kept by the backend (Phase 6, slice 6f-2b)."""
+    return ApiStoreRunLog(*backend())
+
+
+def collect_daily(today: date | None = None) -> list[StoreOutcome]:
     """Run the daily collection over every store, one after the other, so only
     one request is ever in flight."""
     base_url, authenticate = backend()
@@ -60,18 +65,19 @@ def collect_daily(redis, today: date | None = None) -> list[StoreOutcome]:
         sources=[make() for make in STORES.values()],
         queue=ApiCollectionQueue(base_url, authenticate),
         sink=ApiOfferSink(base_url, authenticate),
-        run_log=RedisStoreRunLog(redis),
+        run_log=ApiStoreRunLog(base_url, authenticate),
         today=today or datetime.now(BRAZIL).date(),
         stores=ApiStoreDirectory(base_url, authenticate),
     ).execute()
 
 
-def _redis():
-    """The run log's Redis: the same one the Celery worker uses."""
-    import redis
+def redis():
+    """The Celery worker's Redis, where the run state lived before 6f-2b (read
+    only by the one-time copy, src/collectors/copy_run_states.py)."""
+    import redis as redis_client
 
     url = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
-    return redis.Redis.from_url(url, decode_responses=True)
+    return redis_client.Redis.from_url(url, decode_responses=True)
 
 
 def look_up_book(isbn13: str, today: date | None = None) -> list[StoreOutcome]:
@@ -81,7 +87,7 @@ def look_up_book(isbn13: str, today: date | None = None) -> list[StoreOutcome]:
     return LookUpBook(
         sources=[make() for make in STORES.values()],
         sink=ApiOfferSink(base_url, authenticate),
-        run_log=RedisStoreRunLog(_redis()),
+        run_log=ApiStoreRunLog(base_url, authenticate),
         today=today or datetime.now(BRAZIL).date(),
         stores=ApiStoreDirectory(base_url, authenticate),
     ).execute(isbn13)

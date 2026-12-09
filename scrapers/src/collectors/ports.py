@@ -67,10 +67,12 @@ class StoreRunState:
     paused_until: date | None = None  # not asked again before this day
     failed_on: date | None = None  # the day of the failed attempts below
     failed_attempts: int = 0
+    last_offer_count: int | None = None  # offers the last collection sent
+    last_error: str | None = None  # why the last run failed or stopped
 
 
 class StoreRunLog(ABC):
-    """Keeps each store's StoreRunState across runs (Redis today)."""
+    """Keeps each store's StoreRunState across runs (in the backend)."""
 
     @abstractmethod
     def get(self, store_name: str) -> StoreRunState:
