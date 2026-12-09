@@ -115,7 +115,11 @@ class CollectDaily:
             switched_off = _switched_off(self.stores, name)
             if switched_off:
                 return switched_off
-        state = self.run_log.get(name)
+        try:
+            state = self.run_log.get(name)
+        except Exception as e:  # noqa: BLE001 - the backend is down: try next hour
+            logger.warning("%s: could not read the run state: %s", name, e)
+            return StoreOutcome(name, "failed", detail=f"run state: {e}")
         if _paused(state, self.today):
             return StoreOutcome(name, "paused", detail=f"until {state.paused_until}")
         if state.last_run == self.today:
@@ -133,19 +137,37 @@ class CollectDaily:
         report = CollectOffers(source, self.sink).execute(isbns)
 
         if report.blocked:
-            _record_block(self.run_log, name, state, self.today)
+            _record_block(
+                self.run_log, name, state, self.today, report.blocked, report.sent
+            )
             return StoreOutcome(name, "blocked", report, report.blocked)
 
         if report.sent == 0 and report.failed:
-            self.run_log.save(
+            _save(
+                self.run_log,
                 name,
-                replace(state, failed_on=self.today, failed_attempts=attempts + 1),
+                replace(
+                    state,
+                    failed_on=self.today,
+                    failed_attempts=attempts + 1,
+                    last_error=report.failed[0][1],
+                ),
             )
             return StoreOutcome(
                 name, "failed", report, f"attempt {attempts + 1}, nothing sent"
             )
 
-        self.run_log.save(name, replace(state, last_run=self.today, paused_until=None))
+        _save(
+            self.run_log,
+            name,
+            replace(
+                state,
+                last_run=self.today,
+                paused_until=None,
+                last_offer_count=report.sent,
+                last_error=None,
+            ),
+        )
         return StoreOutcome(name, "collected", report)
 
 
@@ -165,17 +187,38 @@ def _paused(state: StoreRunState, today: date) -> bool:
     return bool(state.paused_until and today < state.paused_until)
 
 
+def _save(run_log: StoreRunLog, name: str, state: StoreRunState) -> None:
+    """Keep the store's new state. If the backend cannot take it, the run still
+    counts; the store may be asked again on the next tick."""
+    try:
+        run_log.save(name, state)
+    except Exception as e:  # noqa: BLE001 - the backend is down
+        logger.warning("%s: could not save the run state: %s", name, e)
+
+
 def _record_block(
-    run_log: StoreRunLog, name: str, state: StoreRunState, today: date
+    run_log: StoreRunLog,
+    name: str,
+    state: StoreRunState,
+    today: date,
+    reason: str,
+    offer_count: int | None = None,
 ) -> None:
     """A block stops the store for the rest of the day; a second day in a row
-    pauses it for a week (posture rule 9)."""
+    pauses it for a week (posture rule 9). The reason is kept as the last
+    error; the offer count only when the daily collection gives one."""
     pause = state.last_blocked == today - timedelta(days=1)
     paused_until = today + PAUSE_AFTER_BLOCKS if pause else None
-    run_log.save(
-        name,
-        replace(state, last_run=today, last_blocked=today, paused_until=paused_until),
+    blocked = replace(
+        state,
+        last_run=today,
+        last_blocked=today,
+        paused_until=paused_until,
+        last_error=reason,
     )
+    if offer_count is not None:
+        blocked = replace(blocked, last_offer_count=offer_count)
+    _save(run_log, name, blocked)
     if pause:
         # Decision 11: logs only for now; this is the line to look for.
         logger.error(
@@ -226,6 +269,6 @@ class LookUpBook:
 
         report = CollectOffers(source, self.sink).execute([isbn13])
         if report.blocked:
-            _record_block(self.run_log, name, state, self.today)
+            _record_block(self.run_log, name, state, self.today, report.blocked)
             return StoreOutcome(name, "blocked", report, report.blocked)
         return StoreOutcome(name, "collected", report)

@@ -1,13 +1,22 @@
 """The collectors' side of the backend API: offers go to POST /offers
 (architecture rule 5: collectors never write to the database) and the list of
-books to check comes from GET /offers/collection-queue."""
+books to check comes from GET /offers/collection-queue; each store's run
+state lives in the backend too (GET/PUT .../run-state)."""
 
 from collections.abc import Callable
+from dataclasses import asdict, fields
+from datetime import date
 
 import requests
 
 from src.collectors.offers import CollectedOffer
-from src.collectors.ports import CollectionQueue, OfferSink, StoreDirectory
+from src.collectors.ports import (
+    CollectionQueue,
+    OfferSink,
+    StoreDirectory,
+    StoreRunLog,
+    StoreRunState,
+)
 
 JSONAPI = "application/vnd.api+json"
 
@@ -114,3 +123,51 @@ class ApiCollectionQueue(_BackendApi, CollectionQueue):
         )
         response.raise_for_status()
         return [item["attributes"]["isbn"] for item in response.json()["data"]]
+
+
+class ApiStoreRunLog(_BackendApi, StoreRunLog):
+    """Each store's run state, kept by the backend (Phase 6, slice 6f-2b,
+    decision 16): GET and PUT /source-websites/name/{name}/run-state."""
+
+    def get(self, store_name: str) -> StoreRunState:
+        response = self._request("get", self._url(store_name))
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"GET run-state {response.status_code}: {response.text[:200]}"
+            )
+        attributes = response.json()["data"]["attributes"]
+        return StoreRunState(
+            **{
+                f.name: _parse(f.name, attributes.get(f.name))
+                for f in fields(StoreRunState)
+            }
+        )
+
+    def save(self, store_name: str, state: StoreRunState) -> None:
+        attributes = {
+            name: value.isoformat() if isinstance(value, date) else value
+            for name, value in asdict(state).items()
+        }
+        response = self._request(
+            "put",
+            self._url(store_name),
+            json={"data": {"type": "store_run_states", "attributes": attributes}},
+        )
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"PUT run-state {response.status_code}: {response.text[:200]}"
+            )
+
+    def _url(self, store_name: str) -> str:
+        return f"{self.base_url}/source-websites/name/{store_name}/run-state"
+
+
+_DATES = {"last_run", "last_blocked", "paused_until", "failed_on"}
+
+
+def _parse(name: str, value):
+    if name in _DATES and value:
+        return date.fromisoformat(value)
+    if name == "failed_attempts" and value is None:
+        return 0
+    return value

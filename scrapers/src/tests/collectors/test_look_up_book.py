@@ -155,3 +155,25 @@ def test_one_store_down_does_not_stop_the_others():
 
     assert outcomes["down"].report.failed == [(ISBN, "store unavailable: timeout")]
     assert outcomes["up"].report.sent == 1
+
+
+# --- The last run's offer count and error (Phase 6, slice 6f-2b) ------------
+
+
+def test_a_block_during_a_lookup_records_why_and_keeps_the_offer_count():
+    log = InMemoryRunLog({"s": StoreRunState(last_run=YESTERDAY, last_offer_count=40)})
+
+    look_up([store("s", StoreBlockedError("HTTP 429"))], run_log=log)
+
+    state = log.get("s")
+    assert state.last_error == "HTTP 429"
+    assert state.last_offer_count == 40
+
+
+def test_a_lookup_leaves_the_offer_count_and_the_error_alone():
+    before = StoreRunState(last_run=YESTERDAY, last_offer_count=40, last_error="x")
+    log = InMemoryRunLog({"s": before})
+
+    look_up([store("s", [offer()])], run_log=log)
+
+    assert log.get("s") == before

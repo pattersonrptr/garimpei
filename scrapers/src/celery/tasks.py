@@ -520,7 +520,7 @@ def collect_daily_offers():
         logger.info("Daily collection already running, skipping this tick.")
         return {"status": "skipped", "message": "already running"}
     try:
-        outcomes = collect_daily(_redis)
+        outcomes = collect_daily()
     finally:
         _redis.delete(COLLECT_DAILY_LOCK)
 

@@ -879,7 +879,8 @@ def test_daily_collection_runs_under_a_lock_and_releases_it():
     ):
         result = collect_daily_offers()
 
-    run.assert_called_once_with(redis)
+    # The run state lives in the backend since 6f-2b: the task passes no Redis.
+    run.assert_called_once_with()
     assert redis.set.call_args.kwargs["nx"] is True
     redis.delete.assert_called_once_with(COLLECT_DAILY_LOCK)
     assert result["stores"] == {

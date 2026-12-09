@@ -228,3 +228,95 @@ def test_a_switch_the_backend_cannot_give_leaves_the_store_for_next_hour():
     assert outcome.status == "failed"
     assert source.asked == []
     assert log.get(STORE) == StoreRunState()
+
+
+# --- The last run's offer count and error (Phase 6, slice 6f-2b) ------------
+
+
+def test_a_collection_records_how_many_offers_it_sent_and_clears_the_error():
+    source = ScriptedSource({"A": [offer("A")], "B": [offer("B")]})
+    log = InMemoryRunLog(
+        {STORE: StoreRunState(last_run=YESTERDAY, last_offer_count=0, last_error="x")}
+    )
+
+    run(source, log)
+
+    state = log.get(STORE)
+    assert (state.last_offer_count, state.last_error) == (2, None)
+
+
+def test_a_block_records_why_the_store_stopped_and_what_it_sent_before():
+    source = ScriptedSource(
+        {"A": [offer("A")], "B": StoreBlockedError("HTTP 403 on the search page")}
+    )
+    log = InMemoryRunLog()
+
+    run(source, log)
+
+    state = log.get(STORE)
+    assert state.last_error == "HTTP 403 on the search page"
+    assert state.last_offer_count == 1
+
+
+def test_a_run_that_only_failed_records_the_failure_and_keeps_the_last_count():
+    source = ScriptedSource({"A": StoreUnavailableError("timeout")})
+    log = InMemoryRunLog(
+        {STORE: StoreRunState(last_run=YESTERDAY, last_offer_count=40)}
+    )
+
+    run(source, log, FixedQueue(["A"]))
+
+    state = log.get(STORE)
+    assert "timeout" in state.last_error
+    assert state.last_offer_count == 40
+
+
+# --- The run state lives in the backend (Phase 6, slice 6f-2b) --------------
+
+
+class RunLogDownFor(InMemoryRunLog):
+    """The backend cannot give these stores' run state."""
+
+    def __init__(self, *names):
+        super().__init__()
+        self.down = set(names)
+
+    def get(self, store_name):
+        if store_name in self.down:
+            raise ConnectionError("refused")
+        return super().get(store_name)
+
+
+class RunLogThatCannotSave(InMemoryRunLog):
+    def save(self, store_name, state):
+        raise ConnectionError("refused")
+
+
+def test_a_run_state_the_backend_cannot_give_leaves_the_store_for_next_hour():
+    down = ScriptedSource({"A": [offer("A")]})
+    down.store_name = "down"
+    up = ScriptedSource({"A": [offer("A")]})
+    up.store_name = "up"
+    log = RunLogDownFor("down")
+
+    outcomes = CollectDaily(
+        [down, up], FixedQueue(["A"]), RecordingSink(), log, TODAY
+    ).execute()
+
+    by_name = {o.store_name: o for o in outcomes}
+    assert by_name["down"].status == "failed"
+    assert down.asked == []
+    assert by_name["up"].status == "collected"
+
+
+def test_a_run_state_the_backend_cannot_save_is_logged_and_the_run_still_counts(
+    caplog,
+):
+    source = ScriptedSource({"A": [offer("A")], "B": [offer("B")]})
+
+    outcome = run(source, RunLogThatCannotSave())
+
+    assert outcome.status == "collected"
+    assert outcome.report.sent == 2
+    warnings = [r for r in caplog.records if r.levelname in ("WARNING", "ERROR")]
+    assert any(STORE in r.getMessage() for r in warnings)
