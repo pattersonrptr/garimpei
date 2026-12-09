@@ -98,6 +98,7 @@ def _summary(book: BookSummary) -> dict:
             "lowest_new": book.lowest_new,
             "lowest_used": book.lowest_used,
             "offer_count": book.offer_count,
+            "last_checked_at": _iso(book.last_checked_at),
         },
     }
 

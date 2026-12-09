@@ -119,6 +119,12 @@ the slices are proposed and get detailed (tests first) when they start.
 | 6e-5b | **Search by title: pick an edition** (web), done #323: pages `/edicoes?q=` (works) and `/edicoes/<work>` (editions, "Edição brasileira" badge, "Ver preços" when in the catalog, else "Buscar preços" coming back to the editions after sign-in) | The search always offers "Procurar outras edições" below the results (the main call to action when the catalog finds nothing); a works page, then a work's editions page; an edition in the catalog links to its page, the others go through 6e-4's "Buscar preços". Acceptance: *Ghost in the Wires* |
 | 6e-5c | **Covers on the alert pages** (web), done #324 | `/alertas` and `/alertas/novo` use the `Cover` component (56 px wide there): the cover, or the title's first letter when the book has none (before: nothing) |
 | 6f | **Admin for the new model** | Catalog, Listings (done, issue #312: "Anúncios", lookup and delete only), Stores status, Dashboard summary, Users columns and "promote to admin". **Users done (#313):** `GET /users/` returns each user's `plan` (active subscription's plan, else Free) and `alert_count` (not deleted: active + paused), read through accounts' `UserActivityReader` port, adapter in admin, registered in `composition.py`; a row button "Promover a admin" sends `PUT /users/{id}` with only `is_superuser` (a flags-only update no longer gets 422 `EMPTY_UPDATE`); only superusers promote (403 otherwise) |
+| 6f-1a | **Last check on the book index** (backend), done #325 | `/books/index` (and the search) give each book's `last_checked_at`: the latest check among its offers (each offer's latest price point), `null` when no store has it |
+| 6f-1b | **Admin Catalog screen** (admin) | First menu item (the Dashboard stays the home page): cover yes/no, title and author, ISBN, offers, lowest new and used, last check ("—" when never); paged; no search yet; a row opens the book's offers (store, condition, price, in stock, checked at, link) |
+| 6f-2a | **Collection state in the backend** (backend) | Postgres keeps each store's run state (decision 16), read and written through the API |
+| 6f-2b | **Scrapers keep the state through the backend** (scrapers) | `StoreRunLog` adapter over the API in place of Redis, plus each run's offer count and error |
+| 6f-2c | **Admin Stores screen** (admin) | Last run, offers, error, the one-week pause |
+| 6f-3 | **Dashboard summary** (admin) | One line ("3 ok, 1 com problema") linking to Stores; the Flower button and the keyword-run numbers go |
 | 6g | **Retire the keyword model** | After 6e. Convert book keyword alerts, then remove screen, API, schedule, scrapers and the unlinked listings, one small PR each |
 | — | Small: e2e tests clean up the alerts they create | `e2e_user` has 169 alerts piled up from test runs |
 
@@ -151,6 +157,18 @@ collecting.
 15. **"Procurar outras edições" is always offered** below a text search, not
     only when the catalog finds nothing: the catalog may hold the wrong edition
     (*Ghost in the Wires*: the US edition, which no store here sells).
+
+## 6f decisions (Dec 9, 2026)
+
+16. **The backend owns the stores' collection state.** Today it lives only in
+    the scrapers' Redis, which the admin cannot see. It moves to Postgres; the
+    scrapers read and write it through the API (their `StoreRunLog` port gets
+    an HTTP adapter). One source of truth; the scrapers already depend on the
+    backend to post offers. Rejected: Redis plus a report to the backend (two
+    copies that can drift) and the backend reading Redis (it would know the
+    scrapers' internals).
+17. **Catalog screen: first menu item, not the home page.** The Dashboard
+    stays at `/admin` and becomes useful with 6f-3's stores summary.
 
 ## On the radar (before opening the site to the public, i.e. the AWS track)
 

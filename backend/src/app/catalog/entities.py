@@ -222,6 +222,7 @@ class BookSummary:
     lowest_new: float | None = None
     lowest_used: float | None = None
     offer_count: int = 0
+    last_checked_at: datetime | None = None  # the latest check of any offer
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -254,6 +255,10 @@ class BookDetail:
             lowest_new=self.lowest(ProductCondition.NEW),
             lowest_used=self.lowest(ProductCondition.USED),
             offer_count=len(self.offers),
+            last_checked_at=max(
+                (o.last_checked_at for o in self.offers if o.last_checked_at),
+                default=None,
+            ),
         )
 
 
