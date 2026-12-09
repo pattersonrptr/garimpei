@@ -71,15 +71,6 @@ def collect_daily(today: date | None = None) -> list[StoreOutcome]:
     ).execute()
 
 
-def redis():
-    """The Celery worker's Redis, where the run state lived before 6f-2b (read
-    only by the one-time copy, src/collectors/copy_run_states.py)."""
-    import redis as redis_client
-
-    url = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
-    return redis_client.Redis.from_url(url, decode_responses=True)
-
-
 def look_up_book(isbn13: str, today: date | None = None) -> list[StoreOutcome]:
     """Ask every store for one book (a user just added it), one store after
     the other."""
