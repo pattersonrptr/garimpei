@@ -4,6 +4,7 @@ import Link from "next/link";
 import { deleteAlertAction, setActiveAction } from "@/app/actions/alerts";
 import { signOutAction } from "@/app/actions/session";
 import { PriceForm } from "@/components/AlertForms";
+import { Cover } from "@/components/BookCard";
 import { TopBar } from "@/components/TopBar";
 import { listMyAlerts } from "@/lib/alertsApi";
 import { bookPath } from "@/lib/format";
@@ -46,7 +47,7 @@ function AlertCard({ alert }: { alert: MyAlert }) {
   return (
     <li className={alert.isActive ? "alert-card" : "alert-card paused"}>
       <div className="alert-product">
-        {alert.product?.coverUrl && <img src={alert.product.coverUrl} alt="" width={56} />}
+        {alert.product && <Cover url={alert.product.coverUrl} title={alert.product.title} />}
         <div>
           <p className="muted small">
             {alertKind(alert)}

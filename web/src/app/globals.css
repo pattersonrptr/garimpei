@@ -398,8 +398,10 @@ img {
   gap: var(--s3);
   align-items: start;
 }
+.alert-product .cover {
+  width: 56px;
+}
 .alert-product img {
-  border-radius: 6px;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
 }
 .alert-product > div:only-child {
