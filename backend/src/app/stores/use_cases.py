@@ -6,10 +6,11 @@ store is a StoreNotFoundError, which the HTTP layer maps to a 404.
 
 from dataclasses import dataclass, replace
 
-from src.app.stores.entities import Store
+from src.app.stores.entities import Store, StoreRunState
 from src.app.stores.ports import (
     StoreHasOffersError,  # noqa: F401
     StoreRepositoryInterface,
+    StoreRunStateRepositoryInterface,
 )
 
 
@@ -111,3 +112,37 @@ class DeleteStoreUseCase:
     def execute(self, store_id: int) -> None:
         if not self.stores.delete(store_id):
             raise StoreNotFoundError(store_id)
+
+
+class GetStoreRunStateUseCase:
+    """A store's collection state; a blank one if the store never ran
+    (Phase 6, slice 6f-2a)."""
+
+    def __init__(
+        self,
+        stores: StoreRepositoryInterface,
+        run_states: StoreRunStateRepositoryInterface,
+    ):
+        self.stores = stores
+        self.run_states = run_states
+
+    def execute(self, name: str) -> StoreRunState:
+        store = GetStoreByNameUseCase(self.stores).execute(name)
+        return self.run_states.get(store.id) or StoreRunState()
+
+
+class SaveStoreRunStateUseCase:
+    """Replace a store's collection state (Phase 6, slice 6f-2a)."""
+
+    def __init__(
+        self,
+        stores: StoreRepositoryInterface,
+        run_states: StoreRunStateRepositoryInterface,
+    ):
+        self.stores = stores
+        self.run_states = run_states
+
+    def execute(self, name: str, state: StoreRunState) -> StoreRunState:
+        store = GetStoreByNameUseCase(self.stores).execute(name)
+        self.run_states.save(store.id, state)
+        return state

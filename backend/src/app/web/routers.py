@@ -44,6 +44,9 @@ from src.app.searches.http.saved_search_controller import (
 from src.app.searches.http.search_run_controller import (
     router as search_execution_log_controller,
 )
+from src.app.stores.http.run_state_controller import (
+    router as store_run_state_controller,
+)
 from src.app.stores.http.store_controller import (
     router as source_website_controller,
 )
@@ -78,6 +81,7 @@ def setup_routers(app: FastAPI) -> None:
     app.include_router(offer_controller)
     app.include_router(book_controller)
     app.include_router(source_website_controller)
+    app.include_router(store_run_state_controller)
     app.include_router(price_history_controller)
     app.include_router(price_alert_controller)
     app.include_router(my_alerts_controller)

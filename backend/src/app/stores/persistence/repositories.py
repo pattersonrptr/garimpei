@@ -5,9 +5,14 @@ from sqlalchemy import asc, desc, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from src.app.stores.entities import Store
+from src.app.stores.entities import Store, StoreRunState
 from src.app.stores.persistence.models import Store as StoreModel
-from src.app.stores.ports import StoreHasOffersError, StoreRepositoryInterface
+from src.app.stores.persistence.models import StoreRunState as StoreRunStateModel
+from src.app.stores.ports import (
+    StoreHasOffersError,
+    StoreRepositoryInterface,
+    StoreRunStateRepositoryInterface,
+)
 
 # The fields an update writes (the controller passes no dates).
 _UPDATABLE = ("name", "base_url", "is_active")
@@ -121,3 +126,27 @@ class StoreRepository(StoreRepositoryInterface):
         return Store(
             **{f.name: getattr(source_website_model, f.name) for f in fields(Store)}
         )
+
+
+class StoreRunStateRepository(StoreRunStateRepositoryInterface):
+    """Each store's collection state on SQLAlchemy (table store_run_states)."""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def get(self, store_id: int) -> StoreRunState | None:
+        row = self.db.get(StoreRunStateModel, store_id)
+        if row is None:
+            return None
+        return StoreRunState(
+            **{f.name: getattr(row, f.name) for f in fields(StoreRunState)}
+        )
+
+    def save(self, store_id: int, state: StoreRunState) -> None:
+        row = self.db.get(StoreRunStateModel, store_id)
+        if row is None:
+            row = StoreRunStateModel(store_id=store_id)
+            self.db.add(row)
+        for name, value in asdict(state).items():
+            setattr(row, name, value)
+        self.db.commit()

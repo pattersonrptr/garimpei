@@ -1,6 +1,16 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Integer, String
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import relationship
 
 from src.app.infrastructure.database_config import Base
@@ -39,3 +49,30 @@ class Store(Base):
         secondary="price_alert_source_website",
         back_populates="source_websites",
     )
+
+
+class StoreRunState(Base):
+    """What the daily collection remembers about a store between runs (Phase 6,
+    slice 6f-2a, decision 16). One row per store, deleted with the store."""
+
+    __tablename__ = "store_run_states"
+    __table_args__ = (
+        CheckConstraint("failed_attempts >= 0", name="ck_store_run_states_attempts"),
+        CheckConstraint(
+            "last_offer_count IS NULL OR last_offer_count >= 0",
+            name="ck_store_run_states_offer_count",
+        ),
+    )
+
+    store_id = Column(
+        Integer,
+        ForeignKey("source_websites.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    last_run = Column(Date, nullable=True)
+    last_blocked = Column(Date, nullable=True)
+    paused_until = Column(Date, nullable=True)
+    failed_on = Column(Date, nullable=True)
+    failed_attempts = Column(Integer, nullable=False, default=0)
+    last_offer_count = Column(Integer, nullable=True)
+    last_error = Column(Text, nullable=True)
