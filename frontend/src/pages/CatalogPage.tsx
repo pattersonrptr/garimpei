@@ -227,9 +227,14 @@ export function CatalogPage() {
         pageSizeOptions={[10, 25, 50]}
         getRowHeight={() => 'auto'}
         onRowClick={({ row }) => setOpenBook(row)}
+        disableRowSelectionOnClick
         disableColumnMenu
         autoHeight
-        sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
+        sx={{
+          '& .MuiDataGrid-row': { cursor: 'pointer' },
+          // Auto-height rows: keep every cell in line with the two-line title.
+          '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center' },
+        }}
       />
 
       {openBook && <OffersDialog book={openBook} onClose={() => setOpenBook(null)} />}
