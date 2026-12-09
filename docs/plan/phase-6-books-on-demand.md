@@ -169,6 +169,13 @@ collecting.
     scrapers' internals).
 17. **Catalog screen: first menu item, not the home page.** The Dashboard
     stays at `/admin` and becomes useful with 6f-3's stores summary.
+18. **Traça is dropped as a used-book source.** On Dec 9 a single request
+    to a product's `.json`, and one to the `agents.md` its `robots.txt`
+    points to, both got 403 with a Cloudflare challenge ("Verifying your
+    connection", JavaScript and cookies): plain HTTP gets no data, so whether
+    the ISBN is there stays unknown. Getting past bot protection is out
+    (Phase 2, rule 9). Next used source to spike: a Mercado Livre app (the
+    author creates it in the developers portal).
 
 ## On the radar (before opening the site to the public, i.e. the AWS track)
 
