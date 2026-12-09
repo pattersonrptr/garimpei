@@ -10,17 +10,6 @@
       "active_one": "{{count}} active",
       "active_other": "{{count}} active"
     },
-    "scrapers": {
-      "title": "Scraper status",
-      "success": "Success",
-      "failed": "Failed",
-      "total": "Total (last 20)"
-    },
-    "monitoring": {
-      "title": "Monitoring",
-      "body": "Watch Celery workers and queues in real time in Flower.",
-      "open": "Open Flower"
-    },
     "executions": {
       "title": "Recent executions",
       "configId": "Config ID",
@@ -34,6 +23,12 @@
       "failed": "failed",
       "running": "running",
       "pending": "pending"
+    },
+    "stores": {
+      "title": "Stores",
+      "ok": "{{count}} ok",
+      "problem": "{{count}} with a problem",
+      "loadFailed": "Could not load the stores."
     }
   },
   "users": {

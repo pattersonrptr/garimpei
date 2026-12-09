@@ -10,17 +10,6 @@
       "active_one": "{{count}} ativo",
       "active_other": "{{count}} ativos"
     },
-    "scrapers": {
-      "title": "Status dos scrapers",
-      "success": "Sucesso",
-      "failed": "Falhas",
-      "total": "Total (últimas 20)"
-    },
-    "monitoring": {
-      "title": "Monitoramento",
-      "body": "Acompanhe workers e filas do Celery em tempo real no Flower.",
-      "open": "Abrir Flower"
-    },
     "executions": {
       "title": "Últimas execuções",
       "configId": "ID da busca",
@@ -34,6 +23,12 @@
       "failed": "falhou",
       "running": "rodando",
       "pending": "pendente"
+    },
+    "stores": {
+      "title": "Lojas",
+      "ok": "{{count}} ok",
+      "problem": "{{count}} com problema",
+      "loadFailed": "Não foi possível carregar as lojas."
     }
   },
   "users": {

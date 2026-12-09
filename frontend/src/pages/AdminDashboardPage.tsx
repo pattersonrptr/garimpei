@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react'
 
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import ErrorIcon from '@mui/icons-material/Error'
 import GroupIcon from '@mui/icons-material/Group'
 import InventoryIcon from '@mui/icons-material/Inventory'
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import WebIcon from '@mui/icons-material/Web'
+import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
+import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -24,12 +22,17 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import { formatShortDateTime } from '@/lib/formatters'
+import { Link as RouterLink } from 'react-router-dom'
+import { formatShortDateTime, today } from '@/lib/formatters'
+import { logger } from '@/lib/logger'
+import { storeStatus } from '@/lib/storeStatus'
 import {
   getAdminSummary,
   type AdminSummary,
   type ScraperExecution,
 } from '@/services/adminService'
+import { getAllSourceWebsites } from '@/services/sourceWebsiteService'
+import { getStoreRunState } from '@/services/storeRunStateService'
 
 function StatCard({
   title,
@@ -84,6 +87,61 @@ function formatDate(iso: string | null) {
   return formatShortDateTime(iso)
 }
 
+/**
+ * One line summing up the stores switched on ("3 ok, 1 with a problem"),
+ * linking to the Stores screen (Phase 6, slice 6f-3; see lib/storeStatus).
+ */
+function StoresSummary() {
+  const { t } = useTranslation('admin', { keyPrefix: 'dashboard.stores' })
+  const [counts, setCounts] = useState<{ ok: number; problem: number } | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    getAllSourceWebsites()
+      .then(async (stores) => {
+        const states = await Promise.allSettled(
+          stores.map((store) => getStoreRunState(store.name)),
+        )
+        const day = today()
+        const statuses = stores.map((store, i) => {
+          const result = states[i]
+          return storeStatus(store, result.status === 'fulfilled' ? result.value : null, day)
+        })
+        if (!cancelled) {
+          setCounts({
+            ok: statuses.filter((s) => s === 'ok').length,
+            problem: statuses.filter((s) => s === 'problem').length,
+          })
+        }
+      })
+      .catch((err: unknown) => {
+        logger.error('Failed to load the stores summary', {}, err)
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return (
+    <Paper sx={{ p: 3, mb: 4 }}>
+      <Typography variant="h6" gutterBottom>
+        {t('title')}
+      </Typography>
+      {failed && <Alert severity="error">{t('loadFailed')}</Alert>}
+      {!failed && counts === null && <CircularProgress size={20} />}
+      {counts && (
+        <Link component={RouterLink} to="/admin/source-websites" variant="body1">
+          {counts.problem > 0
+            ? `${t('ok', { count: counts.ok })}, ${t('problem', { count: counts.problem })}`
+            : t('ok', { count: counts.ok })}
+        </Link>
+      )}
+    </Paper>
+  )
+}
+
 export function AdminDashboardPage() {
   const { t } = useTranslation('admin')
   const [summary, setSummary] = useState<AdminSummary | null>(null)
@@ -111,7 +169,7 @@ export function AdminDashboardPage() {
     )
   }
 
-  const { scraperStats, recentExecutions } = summary
+  const { recentExecutions } = summary
 
   return (
     <Box>
@@ -154,68 +212,8 @@ export function AdminDashboardPage() {
         </Grid>
       </Grid>
 
-      {/* ── Scraper stats ──────────────────────────────────────────── */}
-      <Grid container spacing={3} mb={4}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              {t('dashboard.scrapers.title')}
-            </Typography>
-            <Stack direction="row" spacing={4} alignItems="center">
-              <Stack alignItems="center">
-                <Typography variant="h3" fontWeight={700} color="success.main">
-                  {scraperStats.successCount}
-                </Typography>
-                <Stack direction="row" alignItems="center" spacing={0.5}>
-                  <CheckCircleIcon fontSize="small" color="success" />
-                  <Typography variant="body2" color="text.secondary">
-                    {t('dashboard.scrapers.success')}
-                  </Typography>
-                </Stack>
-              </Stack>
-              <Stack alignItems="center">
-                <Typography variant="h3" fontWeight={700} color="error.main">
-                  {scraperStats.failedCount}
-                </Typography>
-                <Stack direction="row" alignItems="center" spacing={0.5}>
-                  <ErrorIcon fontSize="small" color="error" />
-                  <Typography variant="body2" color="text.secondary">
-                    {t('dashboard.scrapers.failed')}
-                  </Typography>
-                </Stack>
-              </Stack>
-              <Stack alignItems="center">
-                <Typography variant="h3" fontWeight={700}>
-                  {scraperStats.recentTotal}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {t('dashboard.scrapers.total')}
-                </Typography>
-              </Stack>
-            </Stack>
-          </Paper>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <Typography variant="h6" gutterBottom>
-              {t('dashboard.monitoring.title')}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mb={2}>
-              {t('dashboard.monitoring.body')}
-            </Typography>
-            <Button
-              variant="outlined"
-              endIcon={<OpenInNewIcon />}
-              href="http://localhost:5555"
-              target="_blank"
-              rel="noopener"
-            >
-              {t('dashboard.monitoring.open')}
-            </Button>
-          </Paper>
-        </Grid>
-      </Grid>
+      {/* ── Stores summary (6f-3) ───────────────────────────────── */}
+      <StoresSummary />
 
       {/* ── Recent executions table ────────────────────────────────── */}
       <Paper sx={{ p: 3 }}>
