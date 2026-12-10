@@ -125,7 +125,14 @@ the slices are proposed and get detailed (tests first) when they start.
 | 6f-2b | **Scrapers keep the state through the backend** (scrapers), done #328 | `StoreRunLog` adapter over the API in place of Redis; it also sends each run's offer count and error (the backend keeps them since 6f-2a). A state the backend cannot give leaves the store for the next hour; one it cannot save is logged. One-time copy of the Redis state (`python -m src.collectors.copy_run_states` in the `scraper` container, author's call): done on the ideapad and the corsair Dec 9, then the module was deleted |
 | 6f-2c | **Admin Stores screen** (admin), done #329 | The Sites screen becomes "Lojas" (title and menu, author Dec 9) and gains last run, offers, last error and pause ("Pausada até …" while today is before the pause's end), one run-state request per store; a store whose state cannot load shows "—" |
 | 6f-3 | **Dashboard summary** (admin), done #331 | One line ("3 ok, 1 com problema") linking to Stores; the Flower button and the keyword-run numbers go. Rule (decision 20): only stores switched on count; ok = collected today or yesterday, no pause in effect, no last error; anything else (never collected, stale, paused, error, state unreadable) is a problem |
-| 6g | **Retire the keyword model** | After 6e. Convert book keyword alerts, then remove screen, API, schedule, scrapers and the unlinked listings, one small PR each |
+| 6g-1 | **Convert the keyword alerts**, done Dec 9 (no code, decision 21) | The author recreated his 3 keyword alerts as book alerts on the corsair site: *Arquitetura Limpa* (used, R$ 60), *Python Fluente* 1st ed. Novatec (used, R$ 500), *Criando Microsserviços* 2nd ed. Novatec (used, R$ 50). The 3 old ones are paused; `admin`'s duplicate stays for 6g-6 |
+| 6g-2 | **The API refuses an alert without a book** (backend, tests first) | Creating or updating a price alert needs a book; the keyword path of `CreatePriceAlertUseCase` / `UpdatePriceAlertUseCase` goes |
+| 6g-3 | **Scrapers: no keyword runs** (scrapers) | The dynamic beat schedule, the keyword tasks (`run_scraper_search`, `run_search`, `scrape_batch`, updates, `send_price_alert_notifications`, `cleanup_orphaned_products`) and `src/scrapers` (OLX, Mercado Livre, Enjoei, Estante Virtual keyword search) go. The ISBN collectors (`src/collectors`) do not use them |
+| 6g-4 | **Admin: no keyword screens** (frontend) | The Search configs screen and the dashboard's recent executions table go |
+| 6g-5 | **Backend: no keyword API** (backend) | The `searches` module (search configs, search execution logs, Run Now) and the keyword path in `alerts` (`EvaluateProductAlertsUseCase`, `NotifyAlertOpportunitiesUseCase`, notify by search config) go; the admin summary loses its keyword fields |
+| 6g-6 | **Data** (Alembic data migration) | Delete the unlinked listings and their price history (924 on the corsair: Estante Virtual 887, Enjoei 37), the keyword alerts and their notification logs, the search configs and their runs; switch Enjoei off |
+| 6g-7 | **Schema** (Alembic) | Drop the keyword tables and columns left (`search_configs`, `search_execution_logs`, the link tables, `price_alerts.search_term` / `search_config_id` if nothing reads them) |
+| 6h | **Search follow-ups** (web/backend), proposed Dec 9, not yet approved | Found while converting the alerts: (a) the works search mixes books *by* an author with books *about* them (*Takedown* for "Kevin Mitnick"): search Open Library by author and by title separately; (b) "Procurar outras edições" is easy to miss when the catalog finds a book by the author: a clear "all books and editions of …" call; (c) a lookup that found nothing says "Ainda buscando" for 3 h and hides the "Me avise" buttons: the site should know the lookup ended (6e-3's known limit) |
 | — | Small: e2e tests clean up the alerts they create | `e2e_user` has 169 alerts piled up from test runs |
 
 The AWS track starts after this phase, so it only has to deploy one way of
@@ -187,6 +194,12 @@ collecting.
     its last run had no error; anything else is a problem, including a store
     never collected (a keyword-only store left on, until 6g) and a state that
     cannot be read. The rule lives in the admin (`lib/storeStatus.ts`).
+21. **Keyword alerts are converted by hand** (Dec 9): a keyword names no
+    edition and none of those books was in the catalog, so the author
+    recreated his three on the site (search by ISBN, add, alert) and the old
+    ones were paused; 6g-6 deletes them. Order of 6g: stop who calls (API
+    rule, scrapers, admin) before what is called (backend), then data, then
+    schema.
 
 ## On the radar (before opening the site to the public, i.e. the AWS track)
 
