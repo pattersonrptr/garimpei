@@ -5,7 +5,7 @@ import { AddBookForm } from "@/components/AddBookForm";
 import { BookCard } from "@/components/BookCard";
 import { TopBar } from "@/components/TopBar";
 import { isbnQuery } from "@/lib/addBook";
-import { otherEditionsHref } from "@/lib/editions";
+import { otherEditionsHref, otherEditionsLabel } from "@/lib/editions";
 import { PAGE_SIZE, searchBooks } from "@/lib/api";
 import { plural } from "@/lib/format";
 
@@ -31,6 +31,14 @@ export default async function SearchPage({ searchParams }: Props) {
   const missingIsbn = books.length === 0 ? isbnQuery(query) : null;
   // Always offered: the catalog may hold another edition (6e-5b, decision 15).
   const editionsHref = otherEditionsHref(query);
+  // Above the results when there are some, the way forward when there are none (6h).
+  const editionsCall = editionsHref && (
+    <p className="other-editions">
+      <Link href={editionsHref} className={books.length > 0 ? "button secondary" : "button"}>
+        {otherEditionsLabel(query)}
+      </Link>
+    </p>
+  );
   const pageHref = (n: number) =>
     `/busca?${new URLSearchParams({ q: query, pagina: String(n) })}`;
 
@@ -46,6 +54,8 @@ export default async function SearchPage({ searchParams }: Props) {
             </p>
           )}
         </div>
+
+        {books.length > 0 && editionsCall}
 
         {books.length > 0 ? (
           <ul className="results">
@@ -67,6 +77,8 @@ export default async function SearchPage({ searchParams }: Props) {
           </div>
         )}
 
+        {books.length === 0 && editionsCall}
+
         {pages > 1 && (
           <nav className="pager" aria-label="Páginas de resultados">
             {page > 1 ? <Link href={pageHref(page - 1)}>← Anteriores</Link> : <span />}
@@ -77,16 +89,6 @@ export default async function SearchPage({ searchParams }: Props) {
           </nav>
         )}
 
-        {editionsHref && (
-          <p className="other-editions">
-            {books.length > 0 && (
-              <span className="muted">Não achou a edição que procura? </span>
-            )}
-            <Link href={editionsHref} className={books.length > 0 ? undefined : "button"}>
-              Procurar outras edições
-            </Link>
-          </p>
-        )}
       </main>
     </>
   );

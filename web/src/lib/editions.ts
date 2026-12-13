@@ -1,6 +1,6 @@
 /**
  * Search by title, pick an edition (Phase 6, slice 6e-5b, decisions 14-15):
- * the search offers "Procurar outras edições", which lists works (Open
+ * the search offers "Todos os livros e edições de …" (6h), which lists works (Open
  * Library); a work lists its editions; the picked one goes through 6e-4.
  */
 import { safeNextPath } from "@/lib/nextPath";
@@ -12,6 +12,11 @@ const BRAZILIAN_PREFIXES = ["97885", "97865"];
 export function otherEditionsHref(query: string): string | null {
   const q = query.trim();
   return q.length >= 2 ? `/edicoes?${new URLSearchParams({ q })}` : null;
+}
+
+/** The call to the works search: "Todos os livros e edições de “dom casmurro”" (6h). */
+export function otherEditionsLabel(query: string): string {
+  return `Todos os livros e edições de “${query.trim()}”`;
 }
 
 export function editionsPath(workId: string): string {

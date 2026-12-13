@@ -1,6 +1,6 @@
 /**
  * Search by title, pick an edition (Phase 6, slice 6e-5b): the search always
- * offers "Procurar outras edições"; it lists works, a work lists its
+ * offers "Todos os livros e edições de …" (6h); it lists works, a work lists its
  * editions, Brazilian first; picking one goes through "Buscar preços"
  * (6e-4), which asks a visitor to sign in and brings them back.
  *
@@ -17,7 +17,7 @@ test.describe('Search by title: pick an edition', () => {
   test('the search offers other editions, even when it finds books', async ({ page }) => {
     await page.goto(`${SITE_BASE}/busca?q=${encodeURIComponent('dom casmurro')}`)
 
-    const link = page.getByRole('link', { name: 'Procurar outras edições' })
+    const link = page.getByRole('link', { name: 'Todos os livros e edições de “dom casmurro”' })
     await expect(link).toBeVisible()
     await link.click()
 
@@ -59,7 +59,21 @@ test.describe('Search by title: pick an edition', () => {
     await page.goto(`${SITE_BASE}/busca?q=${encodeURIComponent('livro que não existe xyz')}`)
 
     await expect(page.getByText(/Nenhum livro encontrado/)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Procurar outras edições' })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Todos os livros e edições de “livro que não existe xyz”' }),
+    ).toBeVisible()
+  })
+
+  test('when the search finds books, the call to every edition comes before them', async ({
+    page,
+  }) => {
+    await page.goto(`${SITE_BASE}/busca?q=${encodeURIComponent('dom casmurro')}`)
+
+    const call = await page
+      .getByRole('link', { name: 'Todos os livros e edições de “dom casmurro”' })
+      .boundingBox()
+    const firstBook = await page.locator('.results li').first().boundingBox()
+    expect(call!.y).toBeLessThan(firstBook!.y)
   })
 
   test('an unknown work says so', async ({ page }) => {

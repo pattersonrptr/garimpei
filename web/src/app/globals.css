@@ -251,6 +251,11 @@ img {
 .other-editions {
   padding: var(--s4) 0;
 }
+/* The call names the search text (6h): long searches wrap on a phone. */
+.other-editions .button {
+  white-space: normal;
+  text-align: center;
+}
 .edition-action {
   display: inline-grid;
   gap: var(--s2);
