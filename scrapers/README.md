@@ -1,26 +1,17 @@
-# Garimpei — collectors and scrapers
+# Garimpei — collectors
 
-Celery workers that look up offers in stores and post them to the
+Celery workers that look up offers in stores, by ISBN, and post them to the
 [backend](../backend/README.md). They only talk to it over HTTP and never touch
 the database. Part of [Garimpei](../README.md), a book price comparator for
 Brazil.
 
-## Two ways of collecting
-
-| | ISBN collectors (`src/collectors`) | Keyword scrapers (`src/scrapers`) |
-|---|---|---|
-| Role | Feeds the comparator | Older flow, from before the comparator |
-| Asks a store for | one book, by ISBN | a search term (a saved search in the admin) |
-| How | plain HTTP, no browser | Playwright (headless Chromium) |
-| Stores | Estante Virtual, Livraria da Vila, Martins Fontes | OLX, Enjoei, Mercado Livre, Estante Virtual |
-| Sends to | `POST /offers` | products and price-history endpoints |
-
-New work goes into the collectors. OLX and Mercado Livre have been paused since
-Nov 2026: local tests found nothing.
+Until Dec 2026 a second flow searched stores by keyword (OLX, Enjoei, Mercado
+Livre, Estante Virtual, with Playwright); slice 6g-3 removed it, since every
+alert is on a book now.
 
 ## The daily collection
 
-Celery beat calls `collect_daily_offers` every hour, but each store is collected
+Celery beat calls `collect_daily_offers` every hour (its only schedule), but each store is collected
 **once a day**, so a computer that was off catches up when it is turned on.
 
 - The backend's collection queue lists books the store never priced first, then
@@ -30,7 +21,9 @@ Celery beat calls `collect_daily_offers` every hour, but each store is collected
   `ERROR`, so a person checks the store.
 - A run that only failed (store or backend down) is retried on the next tick, up
   to 3 times a day.
-- Per-store state lives in Redis; a lock stops two runs from overlapping.
+- Per-store state lives in the backend (`GET`/`PUT .../run-state`); a Redis
+  lock stops two runs from overlapping. Looking up a book a user just added
+  (`look_up_book_prices`) takes the same lock.
 
 For each book the collectors keep only price, link, condition, availability,
 store and seller city. Title, authors and cover come from book metadata, not
@@ -49,8 +42,7 @@ These are the rules of the ISBN collectors. The HTTP client
 - 403, 429, an empty page or an unexpected answer (such as a captcha page) means
   blocked: stop. **Nothing tries to get past a block.**
 - No proxies, and **never free ones**: unknown servers can read and change the
-  traffic. The code in `src/config/` only takes a proxy of our own, for the
-  paused Mercado Livre scraper; the collectors never import it.
+  traffic.
 - **Amazon is never scraped**; it enters the comparator only through its
   affiliate program.
 
@@ -67,14 +59,10 @@ src/
     ports.py           OfferSource, OfferSink, PageFetcher, CollectionQueue, StoreRunLog
     stores/            one adapter per store platform
     polite_http.py     the HTTP client with the rules above
-    api_sink.py        backend API adapter (offers out, collection queue in)
-    redis_run_log.py   per-store state
+    api_sink.py        backend API adapter (offers out, queue and run state in)
     wiring.py          composition root; the list of stores
     run.py             command line for a manual run
-  celery/              tasks, beat schedule, search-run bookkeeping
-  scrapers/            keyword scrapers: interface, factory, Playwright base
-  api/                 backend client used by the keyword scrapers
-  config/              proxy settings for the keyword scrapers
+  celery/tasks.py      the two tasks, their lock and the beat schedule
   tests/
 ```
 
@@ -92,7 +80,7 @@ docker compose logs -f scraper                     # watch a collection
 ```
 
 The worker is capped at 2 CPUs and 2 GB, because it runs on a personal computer.
-Every task has a time limit, so a hung browser or API cannot hold a worker
+Every task has a time limit, so a hung store or API cannot hold a worker
 forever.
 
 A manual run, without waiting for the schedule:
@@ -105,9 +93,8 @@ docker compose exec scraper python -m src.collectors.run --store martins-fontes 
 | Variable | What it is | In `docker compose` |
 |---|---|---|
 | `API_URL` | backend address | `http://web:8000` |
-| `CELERY_BROKER_URL` | Redis, for the broker, results and state | `redis://redis:6379/0` |
+| `CELERY_BROKER_URL` | Redis, for the broker, results and the lock | `redis://redis:6379/0` |
 | `CELERY_WORKER_USERNAME`, `CELERY_WORKER_PASSWORD` | the staff account the workers log in with | dev account |
-| `PROXY_*` | own proxy, Mercado Livre scraper only | off |
 
 ## Add a store
 
@@ -122,7 +109,7 @@ From `scrapers/`:
 
 ```bash
 poetry install                     # once
-poetry run pytest src/tests        # ~380 tests
+poetry run pytest src/tests        # ~90 tests
 poetry run ruff check src
 ```
 
