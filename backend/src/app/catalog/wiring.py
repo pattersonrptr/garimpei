@@ -31,7 +31,6 @@ from src.app.catalog.ports import (
     BookEditionsGateway,
     BookMetadataGateway,
     CatalogIsbns,
-    ListingScope,
     PriceHistoryRepositoryInterface,
     PriceLookups,
     ProductRepositoryInterface,
@@ -39,7 +38,6 @@ from src.app.catalog.ports import (
 )
 from src.app.catalog.use_cases import (
     CountProductsUseCase,
-    DeleteStaleProductsUseCase,
     GetOrCreateBookByIsbnUseCase,
     IngestOfferUseCase,
     ListCollectionQueueUseCase,
@@ -47,11 +45,9 @@ from src.app.catalog.use_cases import (
 from src.app.stores import wiring as stores_wiring
 
 
-def products(
-    db: Session, scope: ListingScope | None = None
-) -> ProductRepositoryInterface:
-    """Listings; ``scope`` narrows lists to what alerts found."""
-    return ProductRepository(db, scope)
+def products(db: Session) -> ProductRepositoryInterface:
+    """Listings."""
+    return ProductRepository(db)
 
 
 def price_histories(db: Session) -> PriceHistoryRepositoryInterface:
@@ -129,10 +125,3 @@ def collection_queue(db: Session) -> ListCollectionQueueUseCase:
 def count_products(db: Session) -> CountProductsUseCase:
     """How many products there are (the admin summary)."""
     return CountProductsUseCase(ProductRepository(db))
-
-
-def delete_stale_products(
-    db: Session, scope: ListingScope
-) -> DeleteStaleProductsUseCase:
-    """The admin's cleanup; ``scope`` tells which listings active alerts find."""
-    return DeleteStaleProductsUseCase(ProductRepository(db, scope))

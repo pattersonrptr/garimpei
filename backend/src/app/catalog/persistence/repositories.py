@@ -1,7 +1,7 @@
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta, timezone
 
-from sqlalchemy import asc, desc, exists, func, not_
+from sqlalchemy import asc, desc, exists, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -37,7 +37,6 @@ from src.app.catalog.ports import (
     CanonicalProductRepositoryInterface,
     CatalogIsbns,
     CollectionQueueRepositoryInterface,
-    ListingScope,
     PriceHistoryRepositoryInterface,
     ProductRepositoryInterface,
 )
@@ -103,10 +102,8 @@ def _persisted_fields(product: ProductEntity) -> dict:
 class ProductRepository(ProductRepositoryInterface):
     """SQLAlchemy implementation of ProductRepositoryInterface."""
 
-    def __init__(self, db: Session, scope: ListingScope | None = None):
+    def __init__(self, db: Session):
         self.db = db
-        # Narrows lists to what alerts found (ProductListFilters.matching_*).
-        self.scope = scope
 
     def create(self, product: ProductEntity) -> ProductEntity:
         """Create a new product in the database."""
@@ -231,41 +228,10 @@ class ProductRepository(ProductRepositoryInterface):
             conditions.append(
                 ProductModel.canonical_product_id == filters.canonical_product_id
             )
-        if (
-            filters.matching_user_id is not None
-            or filters.matching_alert_id is not None
-        ):
-            # Never ignore this filter: without it a user would see the
-            # whole catalog instead of what their alerts found.
-            if self.scope is None:
-                raise ValueError("Filtering by what alerts found needs a ListingScope")
-            conditions.append(
-                self.scope.found_by_alerts(
-                    user_id=filters.matching_user_id,
-                    alert_id=filters.matching_alert_id,
-                    current_price=current_price if filters.opportunities_only else None,
-                )
-            )
         return conditions
 
     def count(self) -> int:
         return self.db.query(func.count(ProductModel.id)).scalar() or 0
-
-    def _stale(self, updated_before: datetime):
-        if self.scope is None:
-            raise ValueError("Finding stale products needs a ListingScope")
-        return self.db.query(ProductModel).filter(
-            ProductModel.updated_at < updated_before,
-            not_(self.scope.found_by_alerts(active_only=True)),
-        )
-
-    def count_stale(self, updated_before: datetime) -> int:
-        return self._stale(updated_before).count()
-
-    def delete_stale(self, updated_before: datetime) -> int:
-        deleted = self._stale(updated_before).delete(synchronize_session=False)
-        self.db.commit()
-        return deleted
 
     def update(self, product_id: int, product: ProductEntity) -> ProductEntity | None:
         """Update an existing product."""

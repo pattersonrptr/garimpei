@@ -8,18 +8,10 @@ E2E tests for per-user access to price alerts and search configs.
   the scrapers and Celery Beat list every active alert and search config.
 """
 
-from datetime import UTC, datetime, timedelta
-from unittest.mock import patch
-
 import pytest
 
 from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.persistence.models import User
-from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
-from src.app.searches.persistence.models import SavedSearch as SavedSearchModel
-from src.app.searches.persistence.models import SearchRun as SearchRunModel
-
-DISPATCH = "src.app.searches.adapters.dispatcher.dispatch_scraper_search"
 
 
 def _login(client, username, password):
@@ -85,16 +77,6 @@ def user_alert(add_keyword_alert, sample_user, sample_store):
     )
 
 
-def _add_run(test_db, search_config_id, minutes_ago, status="success"):
-    log = SearchRunModel(
-        search_config_id=search_config_id,
-        status=status,
-        started_at=datetime.now(UTC) - timedelta(minutes=minutes_ago),
-    )
-    test_db.add(log)
-    test_db.commit()
-
-
 # ============================================================================
 # Regular user: own alerts
 # ============================================================================
@@ -114,110 +96,6 @@ class TestRegularUserOwnAlerts:
         theirs = client.get("/price-alerts/", headers=other_headers).json()["data"]
         assert [a["id"] for a in mine] == [user_alert["id"]]
         assert theirs == []
-
-    def test_can_check_own_search_status(self, client, auth_headers, user_alert):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        response = client.get(
-            f"/search-configs/{sc_id}/execution-status", headers=auth_headers
-        )
-        assert response.status_code == 200
-
-    def test_cannot_manage_search_configs_directly(
-        self, client, auth_headers, sample_user, sample_store, user_alert
-    ):
-        """Search configs come from alerts; creating one directly would bypass the plan."""
-        body = {
-            "data": {
-                "type": "search_config",
-                "attributes": {
-                    "search_term": "anything",
-                    "user_id": sample_user.id,
-                    "source_website_ids": [sample_store.id],
-                },
-            }
-        }
-        assert (
-            client.post("/search-configs/", json=body, headers=auth_headers).status_code
-            == 403
-        )
-        sc_id = user_alert["attributes"]["search_config_id"]
-        assert (
-            client.delete(f"/search-configs/{sc_id}", headers=auth_headers).status_code
-            == 403
-        )
-
-
-# ============================================================================
-# Regular user: "Run Now"
-# ============================================================================
-
-
-class TestRunNow:
-    def test_can_trigger_search_of_own_active_alert(
-        self, client, auth_headers, user_alert
-    ):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        with patch(DISPATCH, return_value="task-1") as dispatch:
-            response = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=auth_headers
-            )
-        assert response.status_code == 202, response.text
-        dispatch.assert_called_once_with(sc_id)
-
-    def test_blocked_within_plan_interval(
-        self, client, auth_headers, user_alert, test_db
-    ):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        _add_run(test_db, sc_id, minutes_ago=30)  # free plan: 360 min
-        with patch(DISPATCH) as dispatch:
-            response = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=auth_headers
-            )
-        assert response.status_code == 403
-        assert response.json()["errors"][0]["code"] == "PLAN_LIMIT_REACHED"
-        dispatch.assert_not_called()
-
-    def test_allowed_after_plan_interval(
-        self, client, auth_headers, user_alert, test_db
-    ):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        _add_run(test_db, sc_id, minutes_ago=400)
-        with patch(DISPATCH, return_value="task-2"):
-            response = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=auth_headers
-            )
-        assert response.status_code == 202
-
-    def test_running_search_still_answers_409(
-        self, client, auth_headers, user_alert, test_db
-    ):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        _add_run(test_db, sc_id, minutes_ago=1, status="running")
-        with patch(DISPATCH) as dispatch:
-            response = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=auth_headers
-            )
-        assert response.status_code == 409
-        dispatch.assert_not_called()
-
-    def test_can_trigger_search_of_paused_alert(
-        self, client, auth_headers, user_alert, test_db
-    ):
-        # Pausing stops the schedule and the emails, not a manual check.
-        sc_id = user_alert["attributes"]["search_config_id"]
-        # paused as PUT /price-alerts/{id} did before 6g-2: the alert and its
-        # now unused search
-        test_db.query(PriceAlertModel).filter_by(id=int(user_alert["id"])).update(
-            {"is_active": False}
-        )
-        test_db.query(SavedSearchModel).filter_by(id=sc_id).update({"is_active": False})
-        test_db.commit()
-        with patch(DISPATCH, return_value="task-paused") as dispatch:
-            response = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=auth_headers
-            )
-        assert response.status_code == 202
-        dispatch.assert_called_once_with(int(sc_id))
 
 
 # ============================================================================
@@ -252,23 +130,6 @@ class TestOtherUsersAlert:
         )
         assert response.status_code == 403
 
-    def test_search_config_is_hidden_and_cannot_be_triggered(
-        self, client, other_headers, user_alert
-    ):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        assert (
-            client.get(f"/search-configs/{sc_id}", headers=other_headers).status_code
-            == 404
-        )
-        with patch(DISPATCH) as dispatch:
-            trigger = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=other_headers
-            )
-        assert trigger.status_code == 404
-        dispatch.assert_not_called()
-        listed = client.get("/search-configs/", headers=other_headers).json()["data"]
-        assert listed == []
-
 
 # ============================================================================
 # Admin (superuser) and the Celery service user (staff)
@@ -296,17 +157,6 @@ class TestAdmin:
         )
         assert response.status_code == 200
 
-    def test_triggers_any_search_without_plan_interval(
-        self, client, superuser_auth_headers, user_alert, test_db
-    ):
-        sc_id = user_alert["attributes"]["search_config_id"]
-        _add_run(test_db, sc_id, minutes_ago=1)
-        with patch(DISPATCH, return_value="task-3"):
-            response = client.post(
-                f"/search-configs/{sc_id}/trigger", headers=superuser_auth_headers
-            )
-        assert response.status_code == 202
-
 
 class TestServiceUser:
     """The scrapers authenticate as a staff user (CELERY_WORKER_USERNAME)."""
@@ -319,11 +169,6 @@ class TestServiceUser:
             headers=service_headers,
         ).json()["data"]
         assert user_alert["id"] in [a["id"] for a in listed]
-
-    def test_lists_every_search_config(self, client, service_headers, user_alert):
-        listed = client.get("/search-configs/", headers=service_headers).json()["data"]
-        sc_id = user_alert["attributes"]["search_config_id"]
-        assert sc_id in [int(c["id"]) for c in listed]
 
 
 class TestPublicListingData:

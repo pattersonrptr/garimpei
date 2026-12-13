@@ -4,7 +4,7 @@ Garimpei API: the FastAPI application's entry point.
 Garimpei is a price comparator: stores' offers (new and used), price
 history, a "good price / wait" verdict and alerts. The code is grouped by
 domain module under ``src/app/<module>/`` (accounts, alerts, billing,
-catalog, searches, stores, admin); ``src/app/web`` holds the app-wide
+catalog, stores, admin); ``src/app/web`` holds the app-wide
 middleware, JSON:API error handlers and routes, ``src/app/composition.py``
 connects modules through their ports, and ``src/app/infrastructure`` holds
 the shared technical pieces (database session, text matching, e-mail sender).

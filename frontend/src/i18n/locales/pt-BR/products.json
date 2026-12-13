@@ -1,6 +1,5 @@
 {
   "title": "Anúncios",
-  "opportunity": "🎯 Oportunidade",
   "fields": {
     "title": "Título",
     "condition": "Condição",
@@ -44,12 +43,6 @@
     "priceHistory": "Histórico de preços",
     "price": "Preço",
     "noHistory": "Ainda não há histórico de preços para este produto.",
-    "yourAlerts": "Seus alertas",
-    "noMatchingAlert": "Nenhum dos seus alertas corresponde a este anúncio.",
-    "alertMax": "máx. {{price}}",
-    "noPriceYet": "Ainda sem preço",
-    "savings": "Oportunidade: {{amount}} abaixo do seu preço máximo",
-    "aboveMax": "{{amount}} acima do seu preço máximo",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos"
   }

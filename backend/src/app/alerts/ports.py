@@ -85,11 +85,6 @@ class PriceAlertRepositoryInterface(ABC):
         alerts are left out."""
         raise NotImplementedError
 
-    @abstractmethod
-    def count_by_search_config_id(self, search_config_id: int) -> int:
-        """Count non-deleted price alerts (active or paused) using a SearchConfig."""
-        raise NotImplementedError
-
 
 class AlertOwnerReader(ABC):
     """The owners alerts e-mail when an offer reaches the target."""

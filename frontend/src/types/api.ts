@@ -57,7 +57,6 @@ export interface ProductListParams extends PaginationParams {
   title?: string
   condition?: string
   is_available?: boolean
-  opportunities_only?: boolean
 }
 
 /** Paginated result returned by services after unwrapping the API response */

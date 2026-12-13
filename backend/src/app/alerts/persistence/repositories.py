@@ -212,17 +212,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
         )
         return dict(rows)
 
-    def count_by_search_config_id(self, search_config_id: int) -> int:
-        """Count non-deleted price alerts (active or paused) using a SearchConfig."""
-        return (
-            self.db.query(PriceAlertModel)
-            .filter(
-                PriceAlertModel.search_config_id == search_config_id,
-                PriceAlertModel.deleted_at.is_(None),
-            )
-            .count()
-        )
-
     def get_by_book_and_user_id(
         self, canonical_product_id: int, user_id: int, condition: str
     ) -> PriceAlertEntity | None:

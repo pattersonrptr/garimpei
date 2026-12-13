@@ -82,8 +82,6 @@ jobs:
             src/app/web/errors.py \
             src/app/web/routers.py \
             src/app/alerts/persistence/listings.py \
-            src/app/alerts/persistence/listing_scope.py \
-            src/app/catalog/http/listing_scope.py \
             src/app/catalog/http/price_alert_checks.py \
             src/app/catalog/ports.py \
             src/app/catalog/wiring.py \
@@ -119,24 +117,7 @@ jobs:
             src/app/stores/http/validators.py \
             src/app/stores/http/store_controller.py \
             src/app/catalog/adapters/stores.py \
-            src/app/searches/entities.py \
-            src/app/searches/ports.py \
             src/app/searches/persistence/models.py \
-            src/app/searches/persistence/repositories.py \
-            src/app/searches/use_cases.py \
-            src/app/searches/wiring.py \
-            src/app/searches/adapters/alerts.py \
-            src/app/searches/adapters/plan_limits.py \
-            src/app/searches/adapters/dispatcher.py \
-            src/app/searches/adapters/stores.py \
-            src/app/searches/adapters/celery_client.py \
-            src/app/searches/http/saved_search_schema.py \
-            src/app/searches/http/search_run_schema.py \
-            src/app/searches/http/saved_search_presenter.py \
-            src/app/searches/http/search_run_presenter.py \
-            src/app/searches/http/validators.py \
-            src/app/searches/http/saved_search_controller.py \
-            src/app/searches/http/search_run_controller.py \
             src/app/billing/ports.py \
             src/app/billing/persistence/models.py \
             src/app/billing/persistence/repositories.py \
