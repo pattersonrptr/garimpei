@@ -97,11 +97,11 @@ def check_alert_limits(db: Session) -> CheckAlertLimitsUseCase:
 
 
 def create_price_alert(db: Session) -> CreatePriceAlertUseCase:
-    return CreatePriceAlertUseCase(PriceAlertRepository(db), _searches(db))
+    return CreatePriceAlertUseCase(PriceAlertRepository(db))
 
 
 def update_price_alert(db: Session) -> UpdatePriceAlertUseCase:
-    return UpdatePriceAlertUseCase(PriceAlertRepository(db), _searches(db))
+    return UpdatePriceAlertUseCase(PriceAlertRepository(db))
 
 
 def delete_price_alert(db: Session) -> DeletePriceAlertUseCase:

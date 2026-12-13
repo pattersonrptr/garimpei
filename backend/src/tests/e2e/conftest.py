@@ -379,3 +379,64 @@ def sample_search_execution_log(test_db, sample_search_config):
     test_db.commit()
     test_db.refresh(log)
     return log
+
+
+# ============================================================================
+# KEYWORD ALERTS (until 6g-5)
+# ============================================================================
+
+
+@pytest.fixture(scope="function")
+def add_keyword_alert(test_db):
+    """Adds a keyword alert and its saved search, as POST /price-alerts/ made
+    them before 6g-2 (since then the API refuses an alert without a book). The
+    keyword features (Run Now, saved searches, products by alert) stay until
+    6g-5, and their tests set their alerts up through this.
+
+    ``add_keyword_alert(user_id, search_term, store_ids, ...)`` returns the
+    alert as the API shows it (the JSON:API ``data``).
+    """
+    from math import ceil
+
+    from src.app.alerts.entities import PriceAlert as PriceAlertEntity
+    from src.app.alerts.http.price_alert_presenter import PriceAlertPresenter
+    from src.app.alerts.persistence.repositories import PriceAlertRepository
+
+    def add(
+        user_id,
+        search_term,
+        source_website_ids,
+        max_price=100.0,
+        frequency_minutes=60,
+        is_active=True,
+    ) -> dict:
+        stores = (
+            test_db.query(StoreModel)
+            .filter(StoreModel.id.in_(source_website_ids))
+            .all()
+        )
+        search = SavedSearchModel(  # the API made it active even for a paused alert
+            search_term=search_term,
+            is_active=True,
+            frequency_days=max(1, ceil(frequency_minutes / 1440)),
+            user_id=user_id,
+        )
+        search.source_websites = stores
+        test_db.add(search)
+        test_db.commit()
+
+        alert = PriceAlertRepository(test_db).create(
+            PriceAlertEntity(
+                search_term=search_term,
+                max_price=max_price,
+                is_active=is_active,
+                frequency_minutes=frequency_minutes,
+                user_id=user_id,
+                search_config_id=search.id,
+                source_website_ids=list(source_website_ids),
+            )
+        )
+        response = PriceAlertPresenter.handle_success(alert)
+        return response.model_dump(mode="json", by_alias=True)["data"]
+
+    return add

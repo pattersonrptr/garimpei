@@ -35,13 +35,6 @@ class PriceAlertRepositoryInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def get_by_search_term_and_user_id(
-        self, search_term: str, user_id: int
-    ) -> PriceAlertEntity | None:
-        """Return a price alert matching term + user (for uniqueness check)."""
-        raise NotImplementedError
-
-    @abstractmethod
     def get_by_book_and_user_id(
         self, canonical_product_id: int, user_id: int, condition: str
     ) -> PriceAlertEntity | None:

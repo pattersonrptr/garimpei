@@ -1,6 +1,8 @@
 """
 E2E tests for the customer journey fixes found in the exploratory test
 (docs/qa/exploratory-report.md). Each class names the finding it covers.
+C (changing an alert checks the offers collected) and T (editing respects
+the plan) moved to test_book_alerts.py in 6g-2, on book alerts.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -12,9 +14,6 @@ from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.persistence.models import User
 from src.app.alerts import wiring as alerts_wiring
 from src.app.alerts.entities import MailResult
-from src.app.alerts.persistence.models import (
-    NotificationLog as NotificationLogModel,
-)
 from src.app.catalog.persistence.models import (
     PriceHistory as PriceHistoryModel,
 )
@@ -104,33 +103,10 @@ def add_listing(test_db, site, title, price):
     return product
 
 
-def alert_body(term, user_id, site_ids, max_price=50, frequency=360):
-    return {
-        "data": {
-            "type": "price_alert",
-            "attributes": {
-                "search_term": term,
-                "max_price": max_price,
-                "user_id": user_id,
-                "frequency_minutes": frequency,
-                "source_website_ids": site_ids,
-            },
-        }
-    }
-
-
-def update_body(alert_id, **attributes):
-    return {"data": {"type": "price_alert", "id": alert_id, "attributes": attributes}}
-
-
-def create_alert(client, headers, user, site, term, max_price=50):
-    response = client.post(
-        "/price-alerts/",
-        json=alert_body(term, user.id, [site.id], max_price),
-        headers=headers,
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["data"]
+def create_alert(add_keyword_alert, user, site, term, max_price=50):
+    """A keyword alert, set up in the database since 6g-2 (the API refuses an
+    alert without a book)."""
+    return add_keyword_alert(user.id, term, [site.id], max_price, frequency_minutes=360)
 
 
 def titles(response):
@@ -147,6 +123,7 @@ class TestProductsList:
     def test_customer_sees_only_what_their_alerts_found(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         sample_user,
         sample_store,
@@ -157,7 +134,7 @@ class TestProductsList:
         add_listing(test_db, sample_store, "Python Fluente 2a edição", 120)
         add_listing(test_db, other_site, "Python Fluente from another site", 10)
         add_listing(test_db, sample_store, "Cookbook nobody asked for", 10)
-        create_alert(client, auth_headers, sample_user, sample_store, "python fluente")
+        create_alert(add_keyword_alert, sample_user, sample_store, "python fluente")
 
         listed = titles(client.get("/products/", headers=auth_headers))
 
@@ -166,6 +143,7 @@ class TestProductsList:
     def test_customer_does_not_see_what_other_customers_alerts_found(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         sample_user,
         sample_store,
@@ -174,9 +152,9 @@ class TestProductsList:
     ):
         add_listing(test_db, sample_store, "Python Fluente", 120)
         add_listing(test_db, sample_store, "Clean Code", 120)
-        create_alert(client, auth_headers, sample_user, sample_store, "python fluente")
+        create_alert(add_keyword_alert, sample_user, sample_store, "python fluente")
         other, other_headers = other_customer(client, test_db)
-        create_alert(client, other_headers, other, sample_store, "clean code")
+        create_alert(add_keyword_alert, other, sample_store, "clean code")
 
         assert titles(client.get("/products/", headers=auth_headers)) == {
             "Python Fluente"
@@ -186,6 +164,7 @@ class TestProductsList:
     def test_deleted_alert_no_longer_shows_its_listings(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         sample_user,
         sample_store,
@@ -194,7 +173,7 @@ class TestProductsList:
     ):
         add_listing(test_db, sample_store, "Python Fluente", 120)
         alert = create_alert(
-            client, auth_headers, sample_user, sample_store, "python fluente"
+            add_keyword_alert, sample_user, sample_store, "python fluente"
         )
         deleted = client.delete(f"/price-alerts/{alert['id']}", headers=auth_headers)
         assert deleted.status_code == 204, deleted.text
@@ -227,6 +206,7 @@ class TestProductsList:
     def test_opportunities_only(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         sample_user,
         sample_store,
@@ -235,7 +215,7 @@ class TestProductsList:
     ):
         add_listing(test_db, sample_store, "Clean Code capa dura", 120)
         add_listing(test_db, sample_store, "Clean Code bolso", 40)
-        create_alert(client, auth_headers, sample_user, sample_store, "clean code")
+        create_alert(add_keyword_alert, sample_user, sample_store, "clean code")
 
         response = client.get(
             "/products/", params={"opportunities_only": True}, headers=auth_headers
@@ -243,177 +223,6 @@ class TestProductsList:
 
         assert titles(response) == {"Clean Code bolso"}
         assert response.json()["meta"]["total"] == 1
-
-
-# ============================================================================
-# C: changing an alert checks the listings already collected
-# ============================================================================
-
-
-class TestAlertChecksCollectedListings:
-    def test_raising_max_price_notifies_listings_now_under_it(
-        self,
-        client,
-        auth_headers,
-        sample_user,
-        sample_store,
-        test_db,
-        email_service,
-    ):
-        product = add_listing(test_db, sample_store, "Fluent Python", 120)
-        alert = create_alert(
-            client, auth_headers, sample_user, sample_store, "fluent python"
-        )
-        email_service.send_price_alert_email.assert_not_called()
-
-        response = client.put(
-            f"/price-alerts/{alert['id']}",
-            json=update_body(alert["id"], max_price=150),
-            headers=auth_headers,
-        )
-
-        assert response.status_code == 200, response.text
-        email_service.send_price_alert_email.assert_called_once()
-        assert (
-            test_db.query(NotificationLogModel)
-            .filter_by(price_alert_id=int(alert["id"]), product_id=product.id)
-            .count()
-            == 1
-        )
-
-    def test_new_alert_notifies_listings_already_under_its_price(
-        self,
-        client,
-        auth_headers,
-        sample_user,
-        sample_store,
-        test_db,
-        email_service,
-    ):
-        add_listing(test_db, sample_store, "Fluent Python barato", 30)
-        create_alert(client, auth_headers, sample_user, sample_store, "fluent python")
-        email_service.send_price_alert_email.assert_called_once()
-
-    def test_a_notified_listing_can_still_be_deleted(
-        self,
-        client,
-        auth_headers,
-        superuser_auth_headers,
-        sample_user,
-        sample_store,
-        test_db,
-        email_service,
-    ):
-        product = add_listing(test_db, sample_store, "Fluent Python", 30)
-        create_alert(client, auth_headers, sample_user, sample_store, "fluent python")
-
-        response = client.delete(
-            f"/products/{product.id}", headers=superuser_auth_headers
-        )
-
-        assert response.status_code == 204, response.text
-        logs = test_db.query(NotificationLogModel).all()
-        assert len(logs) == 1  # the email history is kept
-        assert logs[0].product_id is None
-
-    def test_each_listing_is_notified_once(
-        self,
-        client,
-        auth_headers,
-        sample_user,
-        sample_store,
-        test_db,
-        email_service,
-    ):
-        add_listing(test_db, sample_store, "Fluent Python barato", 30)
-        alert = create_alert(
-            client, auth_headers, sample_user, sample_store, "fluent python"
-        )
-        client.put(
-            f"/price-alerts/{alert['id']}",
-            json=update_body(alert["id"], max_price=60),
-            headers=auth_headers,
-        )
-        assert email_service.send_price_alert_email.call_count == 1
-
-    def test_paused_alert_sends_nothing(
-        self,
-        client,
-        auth_headers,
-        sample_user,
-        sample_store,
-        test_db,
-        email_service,
-    ):
-        add_listing(test_db, sample_store, "Fluent Python", 120)
-        alert = create_alert(
-            client, auth_headers, sample_user, sample_store, "fluent python"
-        )
-        client.put(
-            f"/price-alerts/{alert['id']}",
-            json=update_body(alert["id"], is_active=False, max_price=150),
-            headers=auth_headers,
-        )
-        email_service.send_price_alert_email.assert_not_called()
-
-
-# ============================================================================
-# T: editing an alert respects the plan (it used to be a way around it)
-# ============================================================================
-
-
-class TestEditRespectsPlan:
-    def test_cannot_edit_frequency_below_plan_minimum(
-        self, client, auth_headers, sample_user, sample_store, email_service
-    ):
-        alert = create_alert(client, auth_headers, sample_user, sample_store, "ddd")
-        response = client.put(
-            f"/price-alerts/{alert['id']}",
-            json=update_body(alert["id"], frequency_minutes=30),
-            headers=auth_headers,
-        )
-        assert response.status_code == 403
-        error = response.json()["errors"][0]
-        assert error["code"] == "PLAN_LIMIT_REACHED"
-        assert error["meta"] == {
-            "limit": "min_frequency_minutes",
-            "value": 360,
-            "plan": "free",
-        }
-
-    def test_cannot_reactivate_beyond_the_alert_limit(
-        self, client, auth_headers, sample_user, sample_store, email_service
-    ):
-        paused = create_alert(
-            client, auth_headers, sample_user, sample_store, "paused one"
-        )
-        client.put(
-            f"/price-alerts/{paused['id']}",
-            json=update_body(paused["id"], is_active=False),
-            headers=auth_headers,
-        )
-        for term in ("one", "two", "three"):
-            create_alert(client, auth_headers, sample_user, sample_store, term)
-
-        response = client.put(
-            f"/price-alerts/{paused['id']}",
-            json=update_body(paused["id"], is_active=True),
-            headers=auth_headers,
-        )
-
-        assert response.status_code == 403
-        assert response.json()["errors"][0]["meta"]["limit"] == "max_active_alerts"
-
-    def test_editing_price_only_is_not_blocked(
-        self, client, auth_headers, sample_user, sample_store, email_service
-    ):
-        alert = create_alert(client, auth_headers, sample_user, sample_store, "ok")
-        response = client.put(
-            f"/price-alerts/{alert['id']}",
-            json=update_body(alert["id"], max_price=99),
-            headers=auth_headers,
-        )
-        assert response.status_code == 200
 
 
 # ============================================================================
@@ -425,13 +234,14 @@ class TestDeleteSearch:
     def test_search_used_by_an_alert_answers_409(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         superuser_auth_headers,
         sample_user,
         sample_store,
         email_service,
     ):
-        alert = create_alert(client, auth_headers, sample_user, sample_store, "in use")
+        alert = create_alert(add_keyword_alert, sample_user, sample_store, "in use")
         sc_id = alert["attributes"]["search_config_id"]
 
         response = client.delete(
@@ -461,13 +271,14 @@ class TestDeleteSearch:
     def test_search_of_a_deleted_alert_can_be_deleted(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         superuser_auth_headers,
         sample_user,
         sample_store,
         email_service,
     ):
-        alert = create_alert(client, auth_headers, sample_user, sample_store, "gone")
+        alert = create_alert(add_keyword_alert, sample_user, sample_store, "gone")
         sc_id = alert["attributes"]["search_config_id"]
         client.delete(f"/price-alerts/{alert['id']}", headers=auth_headers)
 
@@ -479,14 +290,15 @@ class TestDeleteSearch:
     def test_admin_finds_a_search_by_term(
         self,
         client,
+        add_keyword_alert,
         auth_headers,
         superuser_auth_headers,
         sample_user,
         sample_store,
         email_service,
     ):
-        create_alert(client, auth_headers, sample_user, sample_store, "Pocket Book")
-        create_alert(client, auth_headers, sample_user, sample_store, "other")
+        create_alert(add_keyword_alert, sample_user, sample_store, "Pocket Book")
+        create_alert(add_keyword_alert, sample_user, sample_store, "other")
 
         response = client.get(
             "/search-configs/",

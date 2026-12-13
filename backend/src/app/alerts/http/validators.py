@@ -40,26 +40,26 @@ class PriceAlertValidator:
 
         attrs = price_alert_in.data.attributes
 
-        # Validation 2: a keyword (search_term) or a book (isbn), not both
-        if attrs.isbn is not None:
-            if attrs.search_term:
-                errors.append(
-                    JsonApiError(
-                        status="422",
-                        code="INVALID_FIELD",
-                        title="Validation error",
-                        detail="Send either 'search_term' or 'isbn', not both",
-                        source={"pointer": "/data/attributes/isbn"},
-                    )
-                )
-        elif not attrs.search_term or not attrs.search_term.strip():
+        # Validation 2: every alert is on a book (6g-2); its title comes from
+        # the book, so no search_term
+        if attrs.isbn is None:
             errors.append(
                 JsonApiError(
                     status="422",
                     code="MISSING_FIELD",
                     title="Validation error",
-                    detail="Field 'search_term' is required",
-                    source={"pointer": "/data/attributes/search_term"},
+                    detail="Field 'isbn' is required",
+                    source={"pointer": "/data/attributes/isbn"},
+                )
+            )
+        elif attrs.search_term:
+            errors.append(
+                JsonApiError(
+                    status="422",
+                    code="INVALID_FIELD",
+                    title="Validation error",
+                    detail="Send either 'search_term' or 'isbn', not both",
+                    source={"pointer": "/data/attributes/isbn"},
                 )
             )
 
@@ -120,25 +120,7 @@ class PriceAlertValidator:
         if errors:
             return errors
 
-        if attrs.isbn is not None:
-            return self._validate_book_alert(attrs)
-
-        # Validation 7: search_term must be unique per user_id
-        existing = self.price_alert_repo.get_by_search_term_and_user_id(
-            attrs.search_term, attrs.user_id
-        )
-        if existing:
-            errors.append(
-                JsonApiError(
-                    status="409",
-                    code="DUPLICATE_SEARCH_TERM",
-                    title="Conflict",
-                    detail=f"A price alert with term '{attrs.search_term}' already exists for this user",
-                    source={"pointer": "/data/attributes/search_term"},
-                )
-            )
-
-        return errors
+        return self._validate_book_alert(attrs)
 
     def _validate_book_alert(self, attrs) -> list[JsonApiError]:
         """The book must be in the catalog; one alert per user, book and condition."""
@@ -191,14 +173,14 @@ class PriceAlertValidator:
 
         attrs = price_alert_in.data.attributes
 
-        # Validation 2: search_term cannot be empty if provided
-        if attrs.search_term is not None and not attrs.search_term.strip():
+        # Validation 2: a book alert's title comes from the book (6g-2)
+        if attrs.search_term is not None:
             errors.append(
                 JsonApiError(
                     status="422",
-                    code="INVALID_VALUE",
+                    code="INVALID_FIELD",
                     title="Validation error",
-                    detail="Field 'search_term' cannot be empty",
+                    detail="Field 'search_term' cannot be changed",
                     source={"pointer": "/data/attributes/search_term"},
                 )
             )
@@ -248,23 +230,19 @@ class PriceAlertValidator:
         if errors:
             return errors
 
-        # Validation 6: search_term uniqueness per user (only when search_term is being updated)
-        if attrs.search_term is not None:
-            existing_alert = self.price_alert_repo.get_by_id(price_alert_id)
-            if existing_alert:
-                user_id = existing_alert.user_id
-                duplicate = self.price_alert_repo.get_by_search_term_and_user_id(
-                    attrs.search_term, user_id
+        # Validation 6: an alert without a book can only be deleted (6g-2);
+        # 6g-6 deletes the ones left
+        existing_alert = self.price_alert_repo.get_by_id(price_alert_id)
+        if existing_alert is not None and not existing_alert.is_book_alert:
+            errors.append(
+                JsonApiError(
+                    status="422",
+                    code="KEYWORD_ALERT",
+                    title="Validation error",
+                    detail="This alert has no book: delete it and create an "
+                    "alert on a book",
+                    source={"pointer": "/data"},
                 )
-                if duplicate and duplicate.id != price_alert_id:
-                    errors.append(
-                        JsonApiError(
-                            status="409",
-                            code="DUPLICATE_SEARCH_TERM",
-                            title="Conflict",
-                            detail=f"A price alert with term '{attrs.search_term}' already exists for this user",
-                            source={"pointer": "/data/attributes/search_term"},
-                        )
-                    )
+            )
 
         return errors

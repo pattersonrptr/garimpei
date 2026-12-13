@@ -107,26 +107,11 @@ def test_notify_emails_the_owner_the_cheapest_match_under_the_max_price(
 
 
 def test_deleting_the_only_alert_of_a_search_stops_the_search(
-    client, auth_headers, sample_user, sample_store
+    client, auth_headers, sample_user, sample_store, add_keyword_alert
 ):
-    created = client.post(
-        "/price-alerts/",
-        json={
-            "data": {
-                "type": "price_alert",
-                "attributes": {
-                    "search_term": "headphones",
-                    "max_price": 500,
-                    "user_id": sample_user.id,
-                    "frequency_minutes": 1440,
-                    "source_website_ids": [sample_store.id],
-                },
-            }
-        },
-        headers=auth_headers,
+    alert = add_keyword_alert(
+        sample_user.id, "headphones", [sample_store.id], 500, frequency_minutes=1440
     )
-    assert created.status_code == 201, created.text
-    alert = created.json()["data"]
     search = f"/search-configs/{alert['attributes']['search_config_id']}"
     assert client.get(search, headers=auth_headers).json()["data"]["attributes"][
         "is_active"
