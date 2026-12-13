@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from src.collectors.ports import (
     CollectionQueue,
+    FinishedLookups,
     OfferSink,
     OfferSource,
     StoreBlockedError,
@@ -237,6 +238,9 @@ class LookUpBook:
     that blocked us today is not asked, and a block is recorded the same way.
     A lookup is not the store's daily collection: it leaves the run state
     alone otherwise, and asks even a store already collected today.
+
+    Once every store was asked (or skipped), it tells the backend the lookup
+    ended (6h-3); failing to tell it is logged, not raised.
     """
 
     def __init__(
@@ -246,15 +250,23 @@ class LookUpBook:
         run_log: StoreRunLog,
         today: date,
         stores: StoreDirectory,
+        lookups: FinishedLookups,
     ):
         self.sources = list(sources)
         self.sink = sink
         self.run_log = run_log
         self.today = today
         self.stores = stores
+        self.lookups = lookups
 
     def execute(self, isbn13: str) -> list[StoreOutcome]:
-        return [self._look_up(source, isbn13) for source in self.sources]
+        outcomes = [self._look_up(source, isbn13) for source in self.sources]
+        try:
+            self.lookups.finished(isbn13)
+        except Exception:
+            # The page then falls back to its "still searching" timer (6h-3).
+            logger.warning("Could not tell the backend %s was looked up", isbn13)
+        return outcomes
 
     def _look_up(self, source: OfferSource, isbn13: str) -> StoreOutcome:
         name = source.store_name

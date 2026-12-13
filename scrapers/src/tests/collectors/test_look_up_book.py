@@ -13,6 +13,7 @@ from src.collectors.ports import (
 from src.collectors.use_cases import LookUpBook
 from src.tests.collectors.fakes import (
     InMemoryRunLog,
+    RecordingLookups,
     RecordingSink,
     ScriptedSource,
     StoreSwitches,
@@ -33,13 +34,14 @@ def store(name, answer):
     return source
 
 
-def look_up(sources, run_log=None, sink=None, switches=None):
+def look_up(sources, run_log=None, sink=None, switches=None, lookups=None):
     return LookUpBook(
         sources,
         sink or RecordingSink(),
         run_log or InMemoryRunLog(),
         TODAY,
         switches or StoreSwitches(),
+        lookups or RecordingLookups(),
     ).execute(ISBN)
 
 
@@ -177,3 +179,32 @@ def test_a_lookup_leaves_the_offer_count_and_the_error_alone():
     look_up([store("s", [offer()])], run_log=log)
 
     assert log.get("s") == before
+
+
+def test_the_backend_is_told_once_every_store_was_asked():
+    sink = RecordingSink()
+    lookups = RecordingLookups(sink=sink)
+    first = store("first", [offer("https://first/1")])
+    second = store("second", [offer("https://second/1")])
+
+    look_up([first, second], sink=sink, lookups=lookups)
+
+    assert lookups.told == [(ISBN, 2)]  # after both stores' offers were sent
+
+
+def test_a_lookup_where_no_store_was_asked_still_ends():
+    lookups = RecordingLookups()
+
+    look_up(
+        [store("off", [offer()])], switches=StoreSwitches(off=["off"]), lookups=lookups
+    )
+
+    assert [isbn for isbn, _ in lookups.told] == [ISBN]
+
+
+def test_failing_to_tell_the_backend_keeps_the_outcomes():
+    lookups = RecordingLookups(error=RuntimeError("backend down"))
+
+    outcomes = by_store(look_up([store("first", [offer()])], lookups=lookups))
+
+    assert outcomes["first"].status == "collected"

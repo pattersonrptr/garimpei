@@ -92,3 +92,16 @@ class StoreSwitches(StoreDirectory):
         if self.error:
             raise self.error
         return store_name not in self.off
+
+
+class RecordingLookups:
+    """The backend's "lookup finished" (6h-3): records each ISBN with how many
+    offers the sink had at that moment, or fails when told to."""
+
+    def __init__(self, sink=None, error=None):
+        self.sink, self.error, self.told = sink, error, []
+
+    def finished(self, isbn13):
+        if self.error:
+            raise self.error
+        self.told.append((isbn13, len(self.sink.sent) if self.sink else None))

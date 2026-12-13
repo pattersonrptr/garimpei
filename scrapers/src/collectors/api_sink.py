@@ -12,6 +12,7 @@ import requests
 from src.collectors.offers import CollectedOffer
 from src.collectors.ports import (
     CollectionQueue,
+    FinishedLookups,
     OfferSink,
     StoreDirectory,
     StoreRunLog,
@@ -123,6 +124,17 @@ class ApiCollectionQueue(_BackendApi, CollectionQueue):
         )
         response.raise_for_status()
         return [item["attributes"]["isbn"] for item in response.json()["data"]]
+
+
+class ApiFinishedLookups(_BackendApi, FinishedLookups):
+    def finished(self, isbn13: str) -> None:
+        response = self._request(
+            "post", f"{self.base_url}/books/{isbn13}/lookup-finished"
+        )
+        if response.status_code not in (200, 204):
+            raise RuntimeError(
+                f"POST lookup-finished {response.status_code}: {response.text[:200]}"
+            )
 
 
 class ApiStoreRunLog(_BackendApi, StoreRunLog):

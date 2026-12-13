@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from src.collectors.api_sink import (
     ApiCollectionQueue,
+    ApiFinishedLookups,
     ApiOfferSink,
     ApiStoreDirectory,
     ApiStoreRunLog,
@@ -81,4 +82,5 @@ def look_up_book(isbn13: str, today: date | None = None) -> list[StoreOutcome]:
         run_log=ApiStoreRunLog(base_url, authenticate),
         today=today or datetime.now(BRAZIL).date(),
         stores=ApiStoreDirectory(base_url, authenticate),
+        lookups=ApiFinishedLookups(base_url, authenticate),
     ).execute(isbn13)
