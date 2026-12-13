@@ -47,6 +47,23 @@ def answer(payload, status=200):
     return FakeHttp(FakeResponse(status, payload))
 
 
+def work(key, title):
+    return {"key": f"/works/{key}", "title": title, "edition_count": 1}
+
+
+class ByField(FakeHttp):
+    """Answers the author search and the title search with their own works."""
+
+    def __init__(self, author=(), title=()):
+        super().__init__()
+        self.docs = {"author": list(author), "title": list(title)}
+
+    def get(self, url, params=None, timeout=None):
+        self.calls.append((url, params))
+        field = "author" if "author" in params else "title"
+        return FakeResponse(200, {"docs": self.docs[field]})
+
+
 SEARCH = {
     "numFound": 86,
     "docs": [
@@ -81,15 +98,59 @@ class TestSearchWorks:
         assert second.authors == ()
         assert second.cover_url is None
 
-    def test_asks_for_the_title_and_the_limit(self):
+    def test_asks_by_author_and_by_title_separately(self):
         http = answer(SEARCH)
 
         OpenLibraryEditions(http=http).search_works("dom casmurro", 10)
 
-        url, params = http.calls[0]
-        assert url == SEARCH_URL
-        assert params["q"] == "dom casmurro"
-        assert params["limit"] == 10
+        asked = sorted(
+            (
+                url,
+                params.get("author"),
+                params.get("title"),
+                params.get("q"),
+                params["limit"],
+            )
+            for url, params in http.calls
+        )
+        assert asked == [
+            (SEARCH_URL, None, "dom casmurro", None, 10),
+            (SEARCH_URL, "dom casmurro", None, None, 10),
+        ]
+
+    def test_books_by_the_author_come_before_books_with_the_name_in_the_title(self):
+        # "Kevin Mitnick": his own books, then Takedown, a book about him (6h).
+        http = ByField(
+            author=[
+                work("OL1W", "The Art of Deception"),
+                work("OL2W", "Ghost in the Wires"),
+            ],
+            title=[work("OL3W", "Takedown: The Pursuit and Capture of Kevin Mitnick")],
+        )
+
+        works = OpenLibraryEditions(http=http).search_works("kevin mitnick", 10)
+
+        assert [w.work_id for w in works] == ["OL1W", "OL2W", "OL3W"]
+
+    def test_a_work_found_both_ways_shows_once(self):
+        http = ByField(
+            author=[work("OL1W", "Ghost in the Wires")],
+            title=[work("OL1W", "Ghost in the Wires"), work("OL3W", "Takedown")],
+        )
+
+        works = OpenLibraryEditions(http=http).search_works("ghost", 10)
+
+        assert [w.work_id for w in works] == ["OL1W", "OL3W"]
+
+    def test_returns_at_most_the_limit(self):
+        http = ByField(
+            author=[work("OL1W", "A"), work("OL2W", "B")],
+            title=[work("OL3W", "C"), work("OL4W", "D")],
+        )
+
+        works = OpenLibraryEditions(http=http).search_works("x", 3)
+
+        assert [w.work_id for w in works] == ["OL1W", "OL2W", "OL3W"]
 
     def test_nothing_found_is_an_empty_list(self):
         works = OpenLibraryEditions(http=answer({"numFound": 0, "docs": []}))
