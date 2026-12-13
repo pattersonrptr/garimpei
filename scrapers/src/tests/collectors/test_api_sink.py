@@ -2,6 +2,7 @@ import pytest
 
 from src.collectors.api_sink import (
     ApiCollectionQueue,
+    ApiFinishedLookups,
     ApiOfferSink,
     ApiStoreDirectory,
 )
@@ -174,3 +175,35 @@ def test_the_store_directory_reads_the_admin_switch(switch):
 
     assert stores.is_active("martins_fontes") is switch
     assert session.calls == ["http://api/source-websites/name/martins_fontes"]
+
+
+class LookupSession:
+    """Answers POST /books/<isbn>/lookup-finished with one status."""
+
+    def __init__(self, status):
+        self.headers, self.posts, self.status = {}, [], status
+
+    def post(self, url, timeout):
+        self.posts.append((url, self.headers["Authorization"]))
+        return FakeResponse(self.status)
+
+
+def test_a_finished_lookup_is_posted_for_the_book():
+    session = LookupSession(204)
+
+    ApiFinishedLookups("http://api/", tokens("tok"), session=session).finished(
+        "9788535914849"
+    )
+
+    assert session.posts == [
+        ("http://api/books/9788535914849/lookup-finished", "Bearer tok")
+    ]
+
+
+def test_a_refused_finished_lookup_raises():
+    lookups = ApiFinishedLookups(
+        "http://api", tokens("tok"), session=LookupSession(404)
+    )
+
+    with pytest.raises(RuntimeError, match="404"):
+        lookups.finished("9788535914849")
