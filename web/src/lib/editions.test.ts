@@ -6,6 +6,7 @@ import {
   editionsPath,
   isBrazilianEdition,
   otherEditionsHref,
+  otherEditionsLabel,
   workDetails,
 } from "@/lib/editions";
 
@@ -21,6 +22,16 @@ describe("otherEditionsHref (the search offers other editions, 6e-5b)", () => {
   it("offers nothing for a search shorter than two characters", () => {
     expect(otherEditionsHref("d")).toBeNull();
     expect(otherEditionsHref("   ")).toBeNull();
+  });
+});
+
+describe("otherEditionsLabel (a clear call to every book and edition, 6h)", () => {
+  it("names the search text", () => {
+    expect(otherEditionsLabel("kevin mitnick")).toBe("Todos os livros e edições de “kevin mitnick”");
+  });
+
+  it("trims the text", () => {
+    expect(otherEditionsLabel("  dom casmurro ")).toBe("Todos os livros e edições de “dom casmurro”");
   });
 });
 
