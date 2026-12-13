@@ -188,27 +188,3 @@ class TestDeleteStoreInUse:
         assert response.status_code == 204
         test_db.expire_all()
         assert test_db.get(PriceAlertModel, alert.id).source_websites == []
-
-    def test_deleting_a_store_a_saved_search_uses_removes_it_from_the_search(
-        self,
-        client,
-        test_db,
-        staff_auth_headers,
-        sample_search_config,
-        sample_store,
-    ):
-        sample_search_config.source_websites.append(sample_store)
-        test_db.commit()
-
-        response = client.delete(
-            f"/source-websites/{sample_store.id}", headers=staff_auth_headers
-        )
-
-        assert response.status_code == 204
-        test_db.expire_all()
-        assert (
-            test_db.get(
-                type(sample_search_config), sample_search_config.id
-            ).source_websites
-            == []
-        )

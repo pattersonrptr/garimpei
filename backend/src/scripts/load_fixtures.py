@@ -6,10 +6,6 @@ from src.app.accounts.persistence.models import User
 from src.app.billing.persistence.models import Plan
 from src.app.catalog.persistence.models import PriceHistory, Product
 from src.app.infrastructure.database_config import SessionLocal
-from src.app.searches.persistence.models import (
-    SavedSearch,
-    search_config_source_website,
-)
 from src.app.stores.persistence.models import Store as StoreModel
 from src.scripts.fixtures import get_fixtures
 
@@ -20,14 +16,12 @@ FIXTURE_DEPENDENCIES = {
         "users",
         "products",
         "price_history",
-        "search_configs",
     ],
     "plans": [],
     "users": [],
     "source_websites": [],
     "products": ["source_websites"],
     "price_history": ["products"],
-    "search_configs": ["users", "source_websites"],
 }
 
 FIXTURE_INSERT_ORDER = [
@@ -36,7 +30,6 @@ FIXTURE_INSERT_ORDER = [
     "users",
     "products",
     "price_history",
-    "search_configs",
 ]
 
 
@@ -82,33 +75,6 @@ def load_fixtures(selected_fixtures):
         if "price_history" in selected_fixtures:
             _upsert(db, PriceHistory, data["price_history"])
 
-        if "search_configs" in selected_fixtures:
-            search_configs_data = []
-            for sc in data["search_configs"]:
-                sc_copy = sc.copy()
-                sc_copy.pop("source_website_ids", None)
-                search_configs_data.append(sc_copy)
-            _upsert(db, SavedSearch, search_configs_data)
-
-            search_config_source_website_data = []
-            for sc in data["search_configs"]:
-                search_config_id = sc["id"]
-                source_website_ids = sc.get("source_website_ids", [])
-                for sw_id in source_website_ids:
-                    search_config_source_website_data.append(
-                        {
-                            "search_config_id": search_config_id,
-                            "source_website_id": sw_id,
-                        }
-                    )
-            if search_config_source_website_data:
-                stmt = (
-                    pg_insert(search_config_source_website)
-                    .values(search_config_source_website_data)
-                    .on_conflict_do_nothing()
-                )
-                db.execute(stmt)
-
         db.commit()
     except Exception as e:
         db.rollback()
@@ -123,7 +89,7 @@ if __name__ == "__main__":
         "fixtures",
         nargs="+",
         choices=list(FIXTURE_DEPENDENCIES.keys()),
-        help="Fixtures to be loaded (ex: users, source_websites, price_history, products, search_configs)",
+        help="Fixtures to be loaded (ex: users, source_websites, price_history, products)",
     )
     args = parser.parse_args()
     fixtures_to_load = resolve_dependencies(args.fixtures)

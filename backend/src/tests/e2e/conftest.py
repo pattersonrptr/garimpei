@@ -44,11 +44,6 @@ from src.app.catalog.persistence.models import (
 
 # Then import database config and app
 from src.app.infrastructure.database_config import Base, get_db
-from src.app.searches.persistence.models import SavedSearch as SavedSearchModel  # noqa: F401
-from src.app.searches.persistence.models import SearchRun as SearchRunModel  # noqa: F401
-from src.app.searches.persistence.models import (  # noqa: F401
-    search_config_source_website,
-)
 from src.app.stores.persistence.models import Store as StoreModel  # noqa: F401
 from src.main import app
 
@@ -340,64 +335,20 @@ def sample_product(test_db, sample_store):
     return product
 
 
-@pytest.fixture(scope="function")
-def sample_search_config(test_db, sample_user):
-    """
-    Create a sample search config in the database.
-
-    Returns:
-        SavedSearchModel: Persisted SearchConfig instance
-    """
-
-    config = SavedSearchModel(
-        search_term="laptop",
-        is_active=True,
-        frequency_days=1,
-        user_id=sample_user.id,
-    )
-    test_db.add(config)
-    test_db.commit()
-    test_db.refresh(config)
-    return config
-
-
-@pytest.fixture(scope="function")
-def sample_search_execution_log(test_db, sample_search_config):
-    """
-    Create a sample search execution log in the database.
-
-    Returns:
-        SearchRunModel: Persisted SearchExecutionLog instance
-    """
-
-    log = SearchRunModel(
-        search_config_id=sample_search_config.id,
-        status="success",
-        results_count=3,
-    )
-    test_db.add(log)
-    test_db.commit()
-    test_db.refresh(log)
-    return log
-
-
 # ============================================================================
-# KEYWORD ALERTS (until 6g-5)
+# ALERTS WITHOUT A BOOK (old keyword alerts; the API still refuses to edit one)
 # ============================================================================
 
 
 @pytest.fixture(scope="function")
 def add_keyword_alert(test_db):
-    """Adds a keyword alert and its saved search, as POST /price-alerts/ made
-    them before 6g-2 (since then the API refuses an alert without a book). The
-    keyword features (Run Now, saved searches, products by alert) stay until
-    6g-5, and their tests set their alerts up through this.
+    """Adds an alert without a book, as POST /price-alerts/ made them before
+    6g-2 (keyword alerts; 6g-6 deleted the real ones). Tests use it for the
+    rules that hold for any alert and for the refusal to edit one.
 
     ``add_keyword_alert(user_id, search_term, store_ids, ...)`` returns the
     alert as the API shows it (the JSON:API ``data``).
     """
-    from math import ceil
-
     from src.app.alerts.entities import PriceAlert as PriceAlertEntity
     from src.app.alerts.http.price_alert_presenter import PriceAlertPresenter
     from src.app.alerts.persistence.repositories import PriceAlertRepository
@@ -410,21 +361,6 @@ def add_keyword_alert(test_db):
         frequency_minutes=60,
         is_active=True,
     ) -> dict:
-        stores = (
-            test_db.query(StoreModel)
-            .filter(StoreModel.id.in_(source_website_ids))
-            .all()
-        )
-        search = SavedSearchModel(  # the API made it active even for a paused alert
-            search_term=search_term,
-            is_active=True,
-            frequency_days=max(1, ceil(frequency_minutes / 1440)),
-            user_id=user_id,
-        )
-        search.source_websites = stores
-        test_db.add(search)
-        test_db.commit()
-
         alert = PriceAlertRepository(test_db).create(
             PriceAlertEntity(
                 search_term=search_term,
@@ -432,7 +368,6 @@ def add_keyword_alert(test_db):
                 is_active=is_active,
                 frequency_minutes=frequency_minutes,
                 user_id=user_id,
-                search_config_id=search.id,
                 source_website_ids=list(source_website_ids),
             )
         )

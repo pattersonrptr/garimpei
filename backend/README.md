@@ -35,7 +35,7 @@ src/
       ports.py           interfaces this module needs (owned by the client)
       http/              controllers, schemas, presenters
       persistence/       ORM models, repositories, adapters over other modules
-    accounts/ billing/ stores/ searches/ admin/
+    accounts/ billing/ stores/ admin/
                          the other domain modules, same shape
     web/                 app-wide middleware, JSON:API error handlers, routes
     composition.py       connects modules through the ports they own
@@ -62,10 +62,10 @@ groups:
 | `/books` | public search, product page, offers, price history, verdict | none |
 | `/auth` | register, login, refresh, verify, `/auth/me` | — |
 | `/me` | the signed-in user's alerts | user |
-| `/price-alerts`, `/notification-logs` | alert CRUD, notify, history | user (own) / admin |
+| `/price-alerts`, `/notification-logs` | alert CRUD, history | user (own) / admin |
 | `/offers` | collectors post offers by ISBN; `collection-queue` lists what to collect | staff (collector) |
 | `/products`, `/price-histories` | catalog management | admin |
-| `/source-websites`, `/search-configs`, `/search-execution-logs` | stores and the older keyword searches | admin |
+| `/source-websites` | stores | admin |
 | `/users`, `/plans`, `/subscriptions`, `/admin`, `/dashboard` | users, plans, admin summary | user / admin |
 
 Errors: bad login 400; no token, expired or invalid token 401; a valid token

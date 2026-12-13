@@ -22,7 +22,6 @@ interface RawPriceAlertAttributes {
   frequency_minutes: number
   last_triggered_at?: string | null
   user_id?: number | null
-  search_config_id?: number | null
   source_website_ids: number[]
   canonical_product_id?: number | null
   condition?: PriceAlert['condition']
@@ -41,7 +40,6 @@ function toPriceAlert(
     frequencyMinutes: raw.frequency_minutes,
     lastTriggeredAt: raw.last_triggered_at,
     userId: raw.user_id,
-    searchConfigId: raw.search_config_id,
     sourceWebsiteIds: raw.source_website_ids ?? [],
     canonicalProductId: raw.canonical_product_id ?? null,
     condition: raw.condition ?? null,

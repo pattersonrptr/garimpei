@@ -35,7 +35,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
             frequency_minutes=model.frequency_minutes,
             last_triggered_at=model.last_triggered_at,
             user_id=model.user_id,
-            search_config_id=model.search_config_id,
             source_website_ids=[sw.id for sw in model.source_websites],
             canonical_product_id=model.canonical_product_id,
             condition=model.condition,
@@ -66,7 +65,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
             frequency_minutes=price_alert.frequency_minutes,
             last_triggered_at=price_alert.last_triggered_at,
             user_id=price_alert.user_id,
-            search_config_id=price_alert.search_config_id,
             canonical_product_id=price_alert.canonical_product_id,
             condition=price_alert.condition,
         )
@@ -160,7 +158,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
         db_record.frequency_minutes = price_alert.frequency_minutes
         db_record.last_triggered_at = price_alert.last_triggered_at
         db_record.user_id = price_alert.user_id
-        db_record.search_config_id = price_alert.search_config_id
         db_record.canonical_product_id = price_alert.canonical_product_id
         db_record.condition = price_alert.condition
 

@@ -25,9 +25,6 @@ class User(Base):
     )
     # Relationships. passive_deletes="all": deleting a user never touches the
     # children, so the foreign keys refuse to delete a user who still has data.
-    search_configs = relationship(
-        "SavedSearch", back_populates="user", passive_deletes="all"
-    )
     price_alerts = relationship(
         "PriceAlert", back_populates="user", passive_deletes="all"
     )

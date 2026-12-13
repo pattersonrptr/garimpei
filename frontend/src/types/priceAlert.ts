@@ -11,7 +11,6 @@ export interface PriceAlert {
   frequencyMinutes: number
   lastTriggeredAt?: string | null
   userId?: number | null
-  searchConfigId?: number | null
   sourceWebsiteIds: number[]
   /** Set on book alerts: the book (search term holds its title). */
   canonicalProductId?: number | null

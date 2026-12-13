@@ -26,14 +26,12 @@ logger = get_logger(__name__)
 
 
 class CreatePriceAlertUseCase:
-    """Create a new price alert for a user. Every alert is on a book (6g-2):
-    none is linked to a SearchConfig."""
+    """Create a new price alert for a user (every alert is on a book)."""
 
     def __init__(self, price_alert_repo: PriceAlertRepositoryInterface):
         self.price_alert_repo = price_alert_repo
 
     def execute(self, price_alert: PriceAlertEntity) -> PriceAlertEntity:
-        price_alert.search_config_id = None
         return self.price_alert_repo.create(price_alert)
 
 
@@ -102,8 +100,8 @@ class CountAlertsByUserUseCase:
 
 
 class UpdatePriceAlertUseCase:
-    """Update an existing price alert. Only book alerts are updated since
-    6g-2 (the API refuses the others), so none is linked to a SearchConfig."""
+    """Update an existing price alert (only book alerts: the API refuses the
+    others since 6g-2)."""
 
     def __init__(self, price_alert_repo: PriceAlertRepositoryInterface):
         self.price_alert_repo = price_alert_repo
@@ -113,7 +111,6 @@ class UpdatePriceAlertUseCase:
     ) -> PriceAlertEntity | None:
         if not self.price_alert_repo.get_by_id(price_alert_id):
             return None
-        price_alert.search_config_id = None
         return self.price_alert_repo.update(price_alert_id, price_alert)
 
 

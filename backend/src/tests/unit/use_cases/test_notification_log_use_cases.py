@@ -50,7 +50,6 @@ def make_price_alert(**overrides):
         "is_active": True,
         "frequency_minutes": 60,
         "user_id": 1,
-        "search_config_id": 5,
         "source_website_ids": [1, 2],
         "created_at": datetime(2024, 1, 1, tzinfo=UTC),
         "updated_at": datetime(2024, 1, 1, tzinfo=UTC),

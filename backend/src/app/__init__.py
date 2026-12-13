@@ -20,11 +20,6 @@ from src.app.catalog.persistence.models import (
     PriceHistory,  # noqa: F401
     Product,  # noqa: F401
 )
-from src.app.searches.persistence.models import (  # noqa: F401
-    SavedSearch,  # noqa: F401
-    SearchRun,  # noqa: F401
-    search_config_source_website,
-)
 from src.app.stores.persistence.models import (
     Store,  # noqa: F401
 )
@@ -36,9 +31,6 @@ __all__ = [
     "price_alert_source_website",
     "PriceHistory",
     "Product",
-    "SavedSearch",
-    "search_config_source_website",
-    "SearchRun",
     "Store",
     "Subscription",
     "User",

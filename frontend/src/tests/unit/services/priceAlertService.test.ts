@@ -73,7 +73,6 @@ const RAW_ATTRS = {
   frequency_minutes: 60,
   last_triggered_at: '2025-01-15T10:00:00Z',
   user_id: 1,
-  search_config_id: null,
   source_website_ids: [1, 2],
   created_at: '2025-01-10T08:00:00Z',
   updated_at: '2025-01-15T10:00:00Z',

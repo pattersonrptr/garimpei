@@ -40,9 +40,7 @@ def core_files(module: str) -> list[Path]:
 
 
 def test_every_module_is_checked():
-    assert {"accounts", "alerts", "billing", "catalog", "searches", "stores"} <= set(
-        MODULES
-    )
+    assert {"accounts", "alerts", "billing", "catalog", "stores"} <= set(MODULES)
 
 
 @pytest.mark.parametrize("module", MODULES)

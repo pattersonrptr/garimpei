@@ -13,10 +13,9 @@ administrator rights is sent to the site, and the old user addresses
 
 | Page | What an administrator does there |
 |---|---|
-| Admin dashboard | totals (users, products, alerts) and the latest scraper runs |
+| Admin dashboard | totals (users, products, alerts) and which stores are collecting |
 | Products | fix or remove what a collector got wrong: filter, edit, delete (one or many); open a listing to see its price history |
 | Users | read-only for staff; superusers create, edit and delete |
-| Search configs | the saved searches the keyword scrapers run |
 | Source websites | the stores, and whether each one is active |
 
 The interface comes in Brazilian Portuguese (default) and English. A new

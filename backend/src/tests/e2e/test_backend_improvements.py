@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 from src.app.alerts.persistence.models import (
     PriceAlert as PriceAlertModel,
 )
-from src.app.searches.persistence.models import SavedSearch as SavedSearchModel
 
 # ============================================================================
 # JSON:API payload helpers
@@ -54,23 +53,12 @@ class TestPriceAlertSoftDelete:
         When: DELETE /price-alerts/{id}
         Then: The alert is soft-deleted (deleted_at set, is_active=False), not removed from DB
         """
-        config = SavedSearchModel(
-            search_term="laptop",
-            is_active=True,
-            frequency_days=1,
-            user_id=sample_staff_user.id,
-        )
-        test_db.add(config)
-        test_db.commit()
-        test_db.refresh(config)
-
         alert = PriceAlertModel(
             search_term="laptop",
             max_price=1000.0,
             is_active=True,
             frequency_minutes=30,
             user_id=sample_staff_user.id,
-            search_config_id=config.id,
         )
         test_db.add(alert)
         test_db.commit()
