@@ -107,6 +107,60 @@ class TestPublicBooks:
         assert client.get("/books/", params={"q": "x", "limit": 51}).status_code == 422
 
 
+def isbn13_of(first12: str) -> str:
+    """The ISBN-13 with these 12 digits and its check digit."""
+    total = sum(int(d) * (1 if i % 2 == 0 else 3) for i, d in enumerate(first12))
+    return first12 + str((10 - total % 10) % 10)
+
+
+class TestLookupFinished:
+    """The collectors say when the stores were asked for a book a user just
+    added, so the site stops saying "Ainda buscando" (6h-3)."""
+
+    def test_a_book_not_looked_up_yet_has_no_lookup_time(self, client, book_with_offer):
+        attributes = client.get(f"/books/{ISBN13}").json()["data"]["attributes"]
+
+        assert attributes["looked_up_at"] is None
+
+    def test_the_collectors_say_when_the_lookup_ended(
+        self, client, book_with_offer, staff_auth_headers
+    ):
+        response = client.post(
+            f"/books/{ISBN13}/lookup-finished", headers=staff_auth_headers
+        )
+
+        assert response.status_code == 204
+        attributes = client.get(f"/books/{ISBN13}").json()["data"]["attributes"]
+        looked_up_at = datetime.fromisoformat(attributes["looked_up_at"])
+        assert looked_up_at.utcoffset() == timedelta(0)
+        assert abs(datetime.now(UTC) - looked_up_at) < timedelta(minutes=1)
+
+    def test_a_user_who_is_not_staff_cannot_say_it(
+        self, client, book_with_offer, auth_headers
+    ):
+        response = client.post(f"/books/{ISBN13}/lookup-finished", headers=auth_headers)
+
+        assert response.status_code == 403
+        attributes = client.get(f"/books/{ISBN13}").json()["data"]["attributes"]
+        assert attributes["looked_up_at"] is None
+
+    def test_without_a_token_it_is_refused(self, client, book_with_offer):
+        response = client.post(f"/books/{ISBN13}/lookup-finished")
+
+        assert response.status_code == 401
+
+    def test_a_book_the_catalog_does_not_have_is_404(
+        self, client, book_with_offer, staff_auth_headers
+    ):
+        missing = isbn13_of("978853590001")
+
+        response = client.post(
+            f"/books/{missing}/lookup-finished", headers=staff_auth_headers
+        )
+
+        assert response.status_code == 404
+
+
 def test_index_lists_books_without_login(client, book_with_offer):
     response = client.get("/books/index")
 
