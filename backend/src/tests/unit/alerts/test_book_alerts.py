@@ -1,11 +1,8 @@
-"""Book alerts: which offers an alert wants, and creation without a SearchConfig."""
-
-from unittest.mock import MagicMock
+"""Book alerts: which offers an alert wants."""
 
 import pytest
 
 from src.app.alerts.entities import PriceAlert
-from src.app.alerts.use_cases import CreatePriceAlertUseCase
 
 
 def book_alert(condition):
@@ -37,13 +34,3 @@ class TestAcceptsCondition:
     def test_keyword_alerts_are_not_book_alerts(self):
         assert not PriceAlert(search_term="x", max_price=1).is_book_alert
         assert book_alert("any").is_book_alert
-
-
-class TestCreateBookAlert:
-    def test_a_book_alert_gets_no_search_config(self):
-        alerts = MagicMock()
-        alerts.create.side_effect = lambda alert: alert
-
-        created = CreatePriceAlertUseCase(alerts).execute(book_alert("used"))
-
-        assert created.search_config_id is None

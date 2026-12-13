@@ -312,7 +312,6 @@ def update_price_alert(
         else existing.frequency_minutes,
         last_triggered_at=existing.last_triggered_at,
         user_id=existing.user_id,
-        search_config_id=existing.search_config_id,
         source_website_ids=attrs.source_website_ids
         if attrs.source_website_ids is not None
         else existing.source_website_ids,
@@ -352,9 +351,6 @@ def delete_price_alert(
 ):
     """
     Delete a price alert. Regular users can only access their own alerts; staff can access all.
-
-    If the associated SearchConfig is no longer used by any other active
-    alert, it will be deactivated automatically.
 
     Returns:
         - 204: Deleted successfully (no content)

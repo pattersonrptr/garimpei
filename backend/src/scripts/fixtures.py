@@ -6,7 +6,7 @@ Usage via CLI:
     python -m src.scripts.load_fixtures users source_websites
 """
 
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime
 
 from src.app.catalog.entities import ProductCondition
 
@@ -176,51 +176,6 @@ def get_fixtures() -> dict:
                 "product_id": 2,
                 "price": 8500.00,
                 "created_at": datetime(2023, 10, 16, 11, 30, 0, tzinfo=UTC),
-            },
-        ],
-        # ------------------------------------------------------------------ #
-        # Search configs (source_website_ids handled separately in loader)    #
-        # ------------------------------------------------------------------ #
-        "search_configs": [
-            {
-                "id": 1,
-                "search_term": "notebook vaio",
-                "is_active": True,
-                "frequency_days": 1,
-                "preferred_time": time(9, 0),
-                "search_metadata": {"condition": "used"},
-                "source_website_ids": [1],
-                "user_id": 1,
-            },
-            {
-                "id": 2,
-                "search_term": "controle gamesir",
-                "is_active": True,
-                "frequency_days": 1,
-                "preferred_time": time(9, 30),
-                "search_metadata": {"category": "eletrônicos", "warranty": True},
-                "source_website_ids": [2],
-                "user_id": 1,
-            },
-            {
-                "id": 3,
-                "search_term": "fones de ouvidos qcy com anc",
-                "is_active": True,
-                "frequency_days": 1,
-                "preferred_time": time(10, 0),
-                "search_metadata": {"category": "eletrônicos", "warranty": True},
-                "source_website_ids": [3],
-                "user_id": 1,
-            },
-            {
-                "id": 4,
-                "search_term": "python e django",
-                "is_active": True,
-                "frequency_days": 1,
-                "preferred_time": time(10, 30),
-                "search_metadata": {"category": "livros"},
-                "source_website_ids": [4],
-                "user_id": 1,
             },
         ],
         # ------------------------------------------------------------------ #

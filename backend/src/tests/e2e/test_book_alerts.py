@@ -80,7 +80,7 @@ def book(client, staff_auth_headers, sample_store, email):
 
 
 class TestCreateBookAlert:
-    def test_creates_an_alert_on_the_book_without_a_search_config(
+    def test_creates_an_alert_on_the_book(
         self, client, auth_headers, sample_user, book, test_db
     ):
         response = create_alert(client, auth_headers, sample_user.id, 20)
@@ -91,8 +91,6 @@ class TestCreateBookAlert:
         assert attributes["condition"] == "used"
         assert attributes["canonical_product_id"] is not None
         assert attributes["source_website_ids"] == []
-        # the old keyword scrapers must not start searching the title
-        assert attributes["search_config_id"] is None
 
     def test_an_isbn_10_finds_the_same_book(
         self, client, auth_headers, sample_user, book

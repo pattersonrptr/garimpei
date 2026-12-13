@@ -39,11 +39,6 @@ class Store(Base):
     products = relationship(
         "Product", back_populates="source_website", passive_deletes="all"
     )
-    search_configs = relationship(
-        "SavedSearch",
-        secondary="search_config_source_website",
-        back_populates="source_websites",
-    )
     price_alerts = relationship(
         "PriceAlert",
         secondary="price_alert_source_website",

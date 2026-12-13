@@ -27,7 +27,6 @@ def make_price_alert_entity(**overrides):
         "is_active": True,
         "frequency_minutes": 60,
         "user_id": 1,
-        "search_config_id": 10,
         "source_website_ids": [1, 2],
         "created_at": datetime(2024, 1, 1),
         "updated_at": datetime(2024, 1, 1),
@@ -63,25 +62,6 @@ class TestUpdatePriceAlertUseCase:
 
         assert result is None
 
-    def test_book_alert_update_never_links_a_search_config(self, mock_pa_repo):
-        """
-        Characterization (Nov 12, 2026): a book alert has no SearchConfig.
-        Even when its term changes, it is saved with search_config_id None.
-        """
-        existing = make_price_alert_entity(
-            canonical_product_id=5, search_config_id=None, search_term="Dom Casmurro"
-        )
-        mock_pa_repo.get_by_id.return_value = existing
-        changed = make_price_alert_entity(
-            canonical_product_id=5, search_config_id=99, search_term="Memórias"
-        )
-
-        uc = UpdatePriceAlertUseCase(mock_pa_repo)
-        uc.execute(1, changed)
-
-        saved = mock_pa_repo.update.call_args.args[1]
-        assert saved.search_config_id is None
-
 
 # ============================================================================
 # DeletePriceAlertUseCase
@@ -89,7 +69,7 @@ class TestUpdatePriceAlertUseCase:
 
 
 class TestDeletePriceAlertUseCase:
-    """Soft delete; since 6g-5a no SearchConfig is cleaned up."""
+    """Soft delete."""
 
     def test_deletes_the_alert(self, mock_pa_repo):
         mock_pa_repo.get_by_id.return_value = make_price_alert_entity()

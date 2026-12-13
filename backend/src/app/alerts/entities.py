@@ -24,7 +24,6 @@ class PriceAlert:
     frequency_minutes: int = 60
     last_triggered_at: datetime | None = None
     user_id: int | None = None
-    search_config_id: int | None = None
     source_website_ids: list[int] = field(default_factory=list)
     canonical_product_id: int | None = None
     condition: BookCondition | None = None

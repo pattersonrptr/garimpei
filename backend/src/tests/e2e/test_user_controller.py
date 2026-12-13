@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 
 from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
 from src.app.billing.persistence.models import Subscription as SubscriptionModel
-from src.app.searches.persistence.models import SavedSearch as SavedSearchModel
 from src.tests.e2e.test_subscription_controller import _seed_plans
 
 
@@ -536,21 +535,6 @@ class TestUserDeleteRefusedWhenTheUserHasData:
 
         self._assert_refused_and_kept(
             client, response, sample_user.id, superuser_auth_headers
-        )
-
-    def test_a_user_with_a_saved_search_is_not_deleted_and_the_search_keeps_its_owner(
-        self, client, test_db, sample_search_config, superuser_auth_headers
-    ):
-        owner_id = sample_search_config.user_id
-
-        response = self._delete(client, owner_id, superuser_auth_headers)
-
-        self._assert_refused_and_kept(
-            client, response, owner_id, superuser_auth_headers
-        )
-        test_db.expire_all()
-        assert (
-            test_db.get(SavedSearchModel, sample_search_config.id).user_id == owner_id
         )
 
     def test_the_refusal_carries_none_of_the_users_data(

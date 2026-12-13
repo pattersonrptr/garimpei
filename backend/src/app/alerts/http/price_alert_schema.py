@@ -21,7 +21,6 @@ class PriceAlertAttributes(BaseModel):
     frequency_minutes: int
     last_triggered_at: datetime | None = None
     user_id: int | None = None
-    search_config_id: int | None = None
     source_website_ids: list[int] = Field(default_factory=list)
     canonical_product_id: int | None = None
     condition: str | None = None

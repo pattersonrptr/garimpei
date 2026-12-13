@@ -45,7 +45,6 @@ class PriceAlert(Base):
     frequency_minutes = Column(Integer, default=60, nullable=False)
     last_triggered_at = Column(DateTime, nullable=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    search_config_id = Column(Integer, ForeignKey("search_configs.id"), nullable=True)
     # Book alerts (Phase 4): the book and the condition watched.
     canonical_product_id = Column(
         Integer, ForeignKey("canonical_products.id"), nullable=True
@@ -62,7 +61,6 @@ class PriceAlert(Base):
 
     # Relationships
     user = relationship("User", back_populates="price_alerts")
-    search_config = relationship("SavedSearch", back_populates="price_alerts")
     source_websites = relationship(
         "Store",
         secondary=price_alert_source_website,
@@ -74,7 +72,6 @@ class PriceAlert(Base):
         Index("ix_price_alert_term", search_term),
         Index("ix_price_alert_active", is_active),
         Index("ix_price_alert_user_id", user_id),
-        Index("ix_price_alert_search_config_id", search_config_id),
         Index("ix_price_alert_deleted_at", deleted_at),
         Index("ix_price_alert_canonical_product_id", canonical_product_id),
     )

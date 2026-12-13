@@ -52,7 +52,6 @@ module: only adapters and `wiring.py` do.
 flowchart LR
     admin["<b>admin</b><br/>platform summary"]
     alerts["<b>alerts</b><br/>alerts, notifications"]
-    searches["<b>searches</b><br/>saved keyword searches"]
     catalog["<b>catalog</b><br/>books, offers, history, verdict"]
     billing["<b>billing</b><br/>plans, subscriptions"]
     stores["<b>stores</b><br/>source websites"]
@@ -62,22 +61,18 @@ flowchart LR
     alerts -->|"AlertLimitsReader"| billing
     alerts -->|"AlertOwnerReader"| accounts
     alerts -->|"StoreReader"| stores
-    alerts -->|"KeywordSearches"| searches
-    catalog -->|"PriceAlertChecks, ListingScope<br/>(wired in composition.py)"| alerts
+    catalog -->|"PriceAlertChecks<br/>(wired in composition.py)"| alerts
     catalog -->|"StoreDirectory"| stores
-    searches -->|"SearchAlerts"| alerts
-    searches -->|"RunLimitsReader"| billing
-    searches -->|"SearchStores"| stores
     admin -->|"PlatformStats"| alerts
 
     classDef module fill:#1F6FBF,stroke:#17578F,color:#fff
     classDef leaf fill:#17578F,stroke:#0B3D73,color:#fff
-    class admin,alerts,searches,catalog module
+    class admin,alerts,catalog module
     class billing,stores,accounts leaf
 ```
 
 `admin`'s `PlatformStats` adapter reads several modules (accounts, alerts,
-catalog, searches, stores); one arrow stands for all of them. Every module's HTTP layer also uses `accounts` for authentication (the
+catalog, stores); one arrow stands for all of them. Every module's HTTP layer also uses `accounts` for authentication (the
 current user, staff or superuser), as a FastAPI dependency.
 
 **Catalog and alerts need each other.** Catalog checks a book's alerts when an
