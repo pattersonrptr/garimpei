@@ -109,21 +109,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
         )
         return [self._to_entity(r) for r in records]
 
-    def get_by_search_term_and_user_id(
-        self, search_term: str, user_id: int
-    ) -> PriceAlertEntity | None:
-        """Return a non-deleted price alert matching term + user (for uniqueness check)."""
-        db_record = (
-            self.db.query(PriceAlertModel)
-            .filter(
-                PriceAlertModel.search_term == search_term,
-                PriceAlertModel.user_id == user_id,
-                PriceAlertModel.deleted_at.is_(None),
-            )
-            .first()
-        )
-        return self._to_entity(db_record) if db_record else None
-
     def get_all(
         self,
         limit: int = 10,

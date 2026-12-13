@@ -80,20 +80,19 @@ def create_price_alert(
     """
     Create a new price alert. Regular users can only access their own alerts; staff can access all.
 
-    Automatically creates or reuses a SearchConfig matching the alert's
-    search_term and source_website_ids for the same user.
+    Every alert is on a book (6g-2): the request sends its ``isbn``, and the
+    alert takes the book's title.
 
     Returns:
         - 201: Price alert created successfully
         - 400: Validation errors (invalid type)
         - 403: Permission denied
-        - 404: Referenced source website not found
-        - 409: Duplicate search term for this user
-        - 422: Invalid field values
+        - 404: Book or referenced source website not found
+        - 409: Alert already exists on this book and condition
+        - 422: Invalid field values, or no isbn
     """
     logger.info(
-        "Creating new price alert: "
-        f"'{price_alert_in.data.attributes.search_term or price_alert_in.data.attributes.isbn}'",
+        f"Creating new price alert: '{price_alert_in.data.attributes.isbn}'",
         extra={"action": "create_price_alert", "user_id": current_user.id},
     )
 
@@ -112,18 +111,18 @@ def create_price_alert(
 
     # A book alert is checked whenever an offer for the book comes in, and
     # books are collected once a day: its frequency is always a day.
-    frequency_minutes = BOOK_ALERT_FREQUENCY if attrs.isbn else attrs.frequency_minutes
+    frequency_minutes = BOOK_ALERT_FREQUENCY
     violation = wiring.check_alert_limits(db).for_new_alert(
         current_user.id, frequency_minutes, len(attrs.source_website_ids)
     )
     if violation:
         return PriceAlertPresenter.handle_validation_errors([limit_error(violation)])
 
-    book = wiring.book_finder(db).find_by_isbn(attrs.isbn) if attrs.isbn else None
+    book = wiring.book_finder(db).find_by_isbn(attrs.isbn)
     price_alert_entity = PriceAlertEntity(
-        search_term=book.title[:255] if book else attrs.search_term,
-        canonical_product_id=book.id if book else None,
-        condition=(attrs.condition or "any") if book else None,
+        search_term=book.title[:255],
+        canonical_product_id=book.id,
+        condition=attrs.condition or "any",
         max_price=attrs.max_price,
         is_active=attrs.is_active,
         frequency_minutes=frequency_minutes,
@@ -366,17 +365,15 @@ def update_price_alert(
     """
     Update an existing price alert. Regular users can only access their own alerts; staff can access all.
 
-    If search_term or source_website_ids change, the linked SearchConfig is
-    updated accordingly.  Deactivating an alert will deactivate its
-    SearchConfig if no other active alert references it.
+    Only book alerts are updated (6g-2): an alert without a book can only be
+    deleted, and the title (search_term) comes from the book.
 
     Returns:
         - 200: Price alert updated successfully
         - 400: Validation errors (invalid type)
         - 403: Permission denied
         - 404: Price alert not found
-        - 409: Duplicate search term for same user
-        - 422: Invalid field values
+        - 422: Invalid field values, search_term sent, or an alert without a book
     """
     logger.info(
         f"Updating price alert ID: {price_alert_id}",
@@ -409,9 +406,7 @@ def update_price_alert(
     attrs = price_alert_in.data.attributes
     updated_entity = PriceAlertEntity(
         id=price_alert_id,
-        search_term=attrs.search_term
-        if attrs.search_term is not None
-        else existing.search_term,
+        search_term=existing.search_term,
         max_price=attrs.max_price
         if attrs.max_price is not None
         else existing.max_price,
@@ -429,7 +424,7 @@ def update_price_alert(
         else existing.source_website_ids,
         canonical_product_id=existing.canonical_product_id,
         condition=attrs.condition
-        if existing.is_book_alert and attrs.condition is not None
+        if attrs.condition is not None
         else existing.condition,
     )
 

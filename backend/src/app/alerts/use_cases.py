@@ -1,9 +1,7 @@
 from datetime import UTC, datetime, timedelta
-from math import ceil
 
 from src.app.alerts.entities import (
     AlertLimits,
-    KeywordSearch,
     LimitViolation,
     Listing,
     MyAlert,
@@ -27,39 +25,6 @@ from src.config import settings
 from src.config.logging_config import get_logger
 
 
-def _find_or_create_search_config(
-    searches: KeywordSearches,
-    search_term: str,
-    source_website_ids: list[int],
-    user_id: int,
-    frequency_minutes: int,
-) -> int:
-    """Find an existing SearchConfig matching search_term + user, or create a new one.
-
-    Returns the SearchConfig id.
-    """
-    existing = searches.get_by_search_term_and_user_id(search_term, user_id)
-    if existing:
-        # Reactivate if it was deactivated
-        if not existing.is_active:
-            existing.is_active = True
-            existing.source_website_ids = source_website_ids
-            existing.frequency_days = max(1, ceil(frequency_minutes / 1440))
-            searches.update(existing.id, existing)
-        return existing.id
-
-    # Create a new SearchConfig bound to this search
-    new_config = KeywordSearch(
-        search_term=search_term,
-        is_active=True,
-        frequency_days=max(1, ceil(frequency_minutes / 1440)),
-        user_id=user_id,
-        source_website_ids=source_website_ids,
-    )
-    created = searches.create(new_config)
-    return created.id
-
-
 def _cleanup_orphaned_search_config(
     price_alert_repo: PriceAlertRepositoryInterface,
     searches: KeywordSearches,
@@ -77,28 +42,14 @@ def _cleanup_orphaned_search_config(
 
 
 class CreatePriceAlertUseCase:
-    """Create a new price alert for a user, auto-linking a SearchConfig."""
+    """Create a new price alert for a user. Every alert is on a book (6g-2):
+    none is linked to a SearchConfig."""
 
-    def __init__(
-        self,
-        price_alert_repo: PriceAlertRepositoryInterface,
-        searches: KeywordSearches,
-    ):
+    def __init__(self, price_alert_repo: PriceAlertRepositoryInterface):
         self.price_alert_repo = price_alert_repo
-        self.searches = searches
 
     def execute(self, price_alert: PriceAlertEntity) -> PriceAlertEntity:
-        if price_alert.is_book_alert:
-            price_alert.search_config_id = None
-            return self.price_alert_repo.create(price_alert)
-        search_config_id = _find_or_create_search_config(
-            self.searches,
-            price_alert.search_term,
-            price_alert.source_website_ids,
-            price_alert.user_id,
-            price_alert.frequency_minutes,
-        )
-        price_alert.search_config_id = search_config_id
+        price_alert.search_config_id = None
         return self.price_alert_repo.create(price_alert)
 
 
@@ -167,59 +118,19 @@ class CountAlertsByUserUseCase:
 
 
 class UpdatePriceAlertUseCase:
-    """Update an existing price alert, handling SearchConfig linking."""
+    """Update an existing price alert. Only book alerts are updated since
+    6g-2 (the API refuses the others), so none is linked to a SearchConfig."""
 
-    def __init__(
-        self,
-        price_alert_repo: PriceAlertRepositoryInterface,
-        searches: KeywordSearches,
-    ):
+    def __init__(self, price_alert_repo: PriceAlertRepositoryInterface):
         self.price_alert_repo = price_alert_repo
-        self.searches = searches
 
     def execute(
         self, price_alert_id: int, price_alert: PriceAlertEntity
     ) -> PriceAlertEntity | None:
-        existing = self.price_alert_repo.get_by_id(price_alert_id)
-        if not existing:
+        if not self.price_alert_repo.get_by_id(price_alert_id):
             return None
-
-        old_search_config_id = existing.search_config_id
-
-        # If search_term or source_websites changed, re-link SearchConfig
-        term_changed = price_alert.search_term != existing.search_term
-        websites_changed = sorted(price_alert.source_website_ids) != sorted(
-            existing.source_website_ids
-        )
-
-        if existing.is_book_alert:
-            price_alert.search_config_id = None
-        elif term_changed or websites_changed:
-            new_config_id = _find_or_create_search_config(
-                self.searches,
-                price_alert.search_term,
-                price_alert.source_website_ids,
-                price_alert.user_id,
-                price_alert.frequency_minutes,
-            )
-            price_alert.search_config_id = new_config_id
-        else:
-            price_alert.search_config_id = old_search_config_id
-
-        updated = self.price_alert_repo.update(price_alert_id, price_alert)
-
-        # If alert was deactivated or search config changed, cleanup orphan
-        was_deactivated = existing.is_active and not price_alert.is_active
-        config_changed = price_alert.search_config_id != old_search_config_id
-
-        if old_search_config_id and (was_deactivated or config_changed):
-            _cleanup_orphaned_search_config(
-                self.price_alert_repo,
-                self.searches,
-                old_search_config_id,
-            )
-
-        return updated
+        price_alert.search_config_id = None
+        return self.price_alert_repo.update(price_alert_id, price_alert)
 
 
 class DeletePriceAlertUseCase:
