@@ -1,4 +1,4 @@
-"""Unit tests for PriceAlert Use Cases — SearchConfig linking logic (Issue #35)."""
+"""Unit tests for the PriceAlert use cases."""
 
 from datetime import datetime
 from unittest.mock import Mock
@@ -13,7 +13,6 @@ from src.app.alerts.use_cases import (
     ListPriceAlertsUseCase,
     UpdatePriceAlertUseCase,
 )
-from src.app.searches.entities import SavedSearch
 
 # ============================================================================
 # Helpers
@@ -37,21 +36,6 @@ def make_price_alert_entity(**overrides):
     return PriceAlertEntity(**defaults)
 
 
-def make_search_config_entity(**overrides):
-    defaults = {
-        "id": 10,
-        "search_term": "iPhone 13",
-        "is_active": True,
-        "frequency_days": 1,
-        "user_id": 1,
-        "source_website_ids": [1, 2],
-        "created_at": datetime(2024, 1, 1),
-        "updated_at": datetime(2024, 1, 1),
-    }
-    defaults.update(overrides)
-    return SavedSearch(**defaults)
-
-
 # ============================================================================
 # Fixtures
 # ============================================================================
@@ -59,11 +43,6 @@ def make_search_config_entity(**overrides):
 
 @pytest.fixture
 def mock_pa_repo():
-    return Mock()
-
-
-@pytest.fixture
-def mock_sc_repo():
     return Mock()
 
 

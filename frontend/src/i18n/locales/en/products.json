@@ -1,6 +1,5 @@
 {
   "title": "Listings",
-  "opportunity": "🎯 Opportunity",
   "fields": {
     "title": "Title",
     "condition": "Condition",
@@ -44,12 +43,6 @@
     "priceHistory": "Price History",
     "price": "Price",
     "noHistory": "No price history available for this product.",
-    "yourAlerts": "Your alerts",
-    "noMatchingAlert": "None of your alerts matches this listing.",
-    "alertMax": "max {{price}}",
-    "noPriceYet": "No price yet",
-    "savings": "Opportunity: {{amount}} below your max price",
-    "aboveMax": "{{amount}} above your max price",
     "showMore": "Show more",
     "showLess": "Show less"
   }

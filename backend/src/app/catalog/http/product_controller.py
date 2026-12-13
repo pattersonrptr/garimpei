@@ -4,12 +4,10 @@ from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.http.auth import (
     get_current_active_user,
     get_current_staff_user,
-    is_staff_or_superuser,
 )
 from src.app.catalog import wiring
 from src.app.catalog.entities import Product as ProductEntity
 from src.app.catalog.entities import ProductListFilters
-from src.app.catalog.http.listing_scope import get_listing_scope
 from src.app.catalog.http.product_presenter import ProductPresenter
 from src.app.catalog.http.product_schema import (
     ProductCreateRequest,
@@ -19,7 +17,6 @@ from src.app.catalog.http.product_schema import (
 )
 from src.app.catalog.http.validators import ProductValidator
 from src.app.catalog.ports import (
-    ListingScope,
     ProductRepositoryInterface,
 )
 from src.app.catalog.use_cases import (
@@ -38,11 +35,9 @@ router = APIRouter(tags=["products"], prefix="/products")
 logger = get_logger(__name__)
 
 
-def get_product_repository(
-    db=Depends(get_db), scope: ListingScope = Depends(get_listing_scope)
-) -> ProductRepositoryInterface:
+def get_product_repository(db=Depends(get_db)) -> ProductRepositoryInterface:
     """Dependency injection for the product repository."""
-    return wiring.products(db, scope)
+    return wiring.products(db)
 
 
 def get_product_validator(
@@ -126,16 +121,14 @@ def list_products(
     ),
     is_available: bool | None = Query(default=None),
     source_website_id: int | None = Query(default=None),
-    opportunities_only: bool = Query(default=False),
     product_repo: ProductRepositoryInterface = Depends(get_product_repository),
     current_user: UserEntity = Depends(get_current_active_user),
 ):
     """
     List products with pagination, sorting and filters.
 
-    Regular users see the listings their own alerts found (search term in the
-    title, from one of the alert's sources). Staff see the whole catalog, and
-    with ``opportunities_only`` the listings under one of their own alerts.
+    Every signed-in user sees the whole catalog (the offers are public on the
+    site anyway).
 
     Query Parameters:
         - limit: Maximum number of products to return (1-100, default: 10)
@@ -146,7 +139,6 @@ def list_products(
         - condition: new, used, refurbished or undetermined
         - is_available: true or false
         - source_website_id: Only listings from this site
-        - opportunities_only: Only listings at or below an alert's max price
 
     Returns:
         - 200: Collection of products with pagination meta
@@ -157,16 +149,11 @@ def list_products(
         extra={"action": "list_products", "user_id": current_user.id},
     )
 
-    sees_catalog = is_staff_or_superuser(current_user)
     filters = ProductListFilters(
         title=title.strip() if title and title.strip() else None,
         condition=condition,
         is_available=is_available,
         source_website_id=source_website_id,
-        matching_user_id=None
-        if sees_catalog and not opportunities_only
-        else current_user.id,
-        opportunities_only=opportunities_only,
     )
     use_case = ListProductsUseCase(product_repo)
     products, total = use_case.execute(

@@ -38,12 +38,6 @@ from src.app.catalog.http.price_history_controller import (
 from src.app.catalog.http.product_controller import (
     router as product_controller,
 )
-from src.app.searches.http.saved_search_controller import (
-    router as search_config_controller,
-)
-from src.app.searches.http.search_run_controller import (
-    router as search_execution_log_controller,
-)
 from src.app.stores.http.run_state_controller import (
     router as store_run_state_controller,
 )
@@ -66,8 +60,6 @@ def setup_routers(app: FastAPI) -> None:
     - /price-histories: Price history tracking endpoints
     - /price-alerts: Price alert management endpoints (CRUD + notify)
     - /notification-logs: Notification log management endpoints
-    - /search-configs: Search configuration management
-    - /search-execution-logs: Search execution log management
 
     Args:
         app: FastAPI application instance
@@ -86,5 +78,3 @@ def setup_routers(app: FastAPI) -> None:
     app.include_router(price_alert_controller)
     app.include_router(my_alerts_controller)
     app.include_router(notification_log_controller)
-    app.include_router(search_config_controller)
-    app.include_router(search_execution_log_controller)

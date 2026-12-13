@@ -14,7 +14,6 @@ from src.app.admin.use_cases import GetAdminSummaryUseCase
 from src.app.alerts import wiring as alerts_wiring
 from src.app.billing import wiring as billing_wiring
 from src.app.catalog import wiring as catalog_wiring
-from src.app.searches import wiring as searches_wiring
 from src.app.stores import wiring as stores_wiring
 
 
@@ -25,7 +24,6 @@ def admin_summary(db: Session) -> GetAdminSummaryUseCase:
             alerts=alerts_wiring.count_price_alerts(db),
             products=catalog_wiring.count_products(db),
             stores=stores_wiring.count_stores(db),
-            runs=searches_wiring.list_search_runs(db),
         )
     )
 

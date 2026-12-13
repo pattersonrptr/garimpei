@@ -7,14 +7,10 @@ Tests:
 - POST /admin/cleanup-products
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from src.app.alerts.persistence.models import (
     PriceAlert as PriceAlertModel,
-)
-from src.app.catalog.entities import ProductCondition
-from src.app.catalog.persistence.models import (
-    Product as ProductModel,
 )
 from src.app.searches.persistence.models import SavedSearch as SavedSearchModel
 
@@ -151,92 +147,3 @@ class TestPriceAlertSoftDelete:
         search_terms = [item["attributes"]["search_term"] for item in items]
         assert "active item" in search_terms
         assert "deleted item" not in search_terms
-
-
-# ============================================================================
-# POST /admin/cleanup-products
-# ============================================================================
-
-
-class TestCleanupProducts:
-    """Test POST /admin/cleanup-products endpoint."""
-
-    def test_dry_run_returns_eligible_count(
-        self, client, superuser_auth_headers, test_db, sample_store
-    ):
-        """
-        Given: Old orphaned products
-        When: POST /admin/cleanup-products?dry_run=true&days_old=1
-        Then: Returns eligible count without deleting
-        """
-        old_product = ProductModel(
-            url="https://test.example.com/old",
-            title="Orphaned Old Product",
-            condition=ProductCondition.NEW,
-            is_available=True,
-            source_website_id=sample_store.id,
-            updated_at=datetime.now(UTC) - timedelta(days=5),
-        )
-        test_db.add(old_product)
-        test_db.commit()
-
-        response = client.post(
-            "/admin/cleanup-products?dry_run=true&days_old=1",
-            headers=superuser_auth_headers,
-        )
-        assert response.status_code == 200
-        attrs = response.json()["data"]["attributes"]
-        assert attrs["dry-run"] is True
-        assert attrs["eligible-count"] >= 1
-        assert attrs["deleted-count"] == 0
-
-        # Product should still exist
-        test_db.expire_all()
-        still_exists = (
-            test_db.query(ProductModel)
-            .filter(ProductModel.id == old_product.id)
-            .first()
-        )
-        assert still_exists is not None
-
-    def test_cleanup_deletes_orphaned_products(
-        self, client, superuser_auth_headers, test_db, sample_store
-    ):
-        """
-        Given: Old orphaned products
-        When: POST /admin/cleanup-products?days_old=1
-        Then: Deletes products not matching any active alert
-        """
-        old_product = ProductModel(
-            url="https://test.example.com/orphan",
-            title="Orphaned Product",
-            condition=ProductCondition.NEW,
-            is_available=True,
-            source_website_id=sample_store.id,
-            updated_at=datetime.now(UTC) - timedelta(days=5),
-        )
-        test_db.add(old_product)
-        test_db.commit()
-        product_id = old_product.id
-
-        response = client.post(
-            "/admin/cleanup-products?days_old=1",
-            headers=superuser_auth_headers,
-        )
-        assert response.status_code == 200
-        attrs = response.json()["data"]["attributes"]
-        assert attrs["dry-run"] is False
-        assert attrs["deleted-count"] >= 1
-
-        test_db.expire_all()
-        gone = test_db.query(ProductModel).filter(ProductModel.id == product_id).first()
-        assert gone is None
-
-    def test_requires_superuser(self, client, staff_auth_headers):
-        """
-        Given: A staff (non-superuser) token
-        When: POST /admin/cleanup-products
-        Then: Returns 403
-        """
-        response = client.post("/admin/cleanup-products", headers=staff_auth_headers)
-        assert response.status_code == 403

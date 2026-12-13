@@ -3,7 +3,7 @@
 
 from abc import ABC, abstractmethod
 
-from src.app.admin.entities import Counts, RecentRun
+from src.app.admin.entities import Counts
 
 
 class PlatformStats(ABC):
@@ -27,9 +27,4 @@ class PlatformStats(ABC):
     @abstractmethod
     def stores(self) -> Counts:
         """All stores and the active ones."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def recent_runs(self, limit: int) -> list[RecentRun]:
-        """The latest ``limit`` runs of saved searches, newest first."""
         raise NotImplementedError
