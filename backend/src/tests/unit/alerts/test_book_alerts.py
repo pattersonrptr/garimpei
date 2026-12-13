@@ -41,11 +41,9 @@ class TestAcceptsCondition:
 
 class TestCreateBookAlert:
     def test_a_book_alert_gets_no_search_config(self):
-        alerts, configs = MagicMock(), MagicMock()
+        alerts = MagicMock()
         alerts.create.side_effect = lambda alert: alert
 
-        created = CreatePriceAlertUseCase(alerts, configs).execute(book_alert("used"))
+        created = CreatePriceAlertUseCase(alerts).execute(book_alert("used"))
 
         assert created.search_config_id is None
-        configs.create.assert_not_called()
-        configs.get_by_search_term_and_user_id.assert_not_called()

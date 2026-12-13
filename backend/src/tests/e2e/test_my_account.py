@@ -195,16 +195,10 @@ class TestMyAlerts:
         assert item["attributes"]["notices"] == {"total": 0, "recent": []}
 
     def test_keyword_alerts_are_left_out(
-        self, client, auth_headers, sample_user, sample_store, book
+        self, client, auth_headers, sample_user, sample_store, book, add_keyword_alert
     ):
-        create_alert(
-            client,
-            auth_headers,
-            sample_user.id,
-            search_term="orwell",
-            max_price=30,
-            frequency_minutes=1440,
-            source_website_ids=[sample_store.id],
+        add_keyword_alert(
+            sample_user.id, "orwell", [sample_store.id], 30, frequency_minutes=1440
         )
 
         assert client.get("/me/alerts", headers=auth_headers).json()["data"] == []

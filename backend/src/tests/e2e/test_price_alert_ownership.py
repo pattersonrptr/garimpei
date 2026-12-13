@@ -15,6 +15,8 @@ import pytest
 
 from src.app.accounts.adapters.passwords import hash_password
 from src.app.accounts.persistence.models import User
+from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
+from src.app.searches.persistence.models import SavedSearch as SavedSearchModel
 from src.app.searches.persistence.models import SearchRun as SearchRunModel
 
 DISPATCH = "src.app.searches.adapters.dispatcher.dispatch_scraper_search"
@@ -65,21 +67,6 @@ def service_headers(client, test_db):
     return _login(client, "celery_user", "Celery@1234")
 
 
-def _alert_body(search_term, user_id, source_website_ids, max_price=100):
-    return {
-        "data": {
-            "type": "price_alert",
-            "attributes": {
-                "search_term": search_term,
-                "max_price": max_price,
-                "user_id": user_id,
-                "frequency_minutes": 1440,
-                "source_website_ids": source_website_ids,
-            },
-        }
-    }
-
-
 def _max_price_update(alert_id, max_price):
     return {
         "data": {
@@ -91,14 +78,11 @@ def _max_price_update(alert_id, max_price):
 
 
 @pytest.fixture
-def user_alert(client, auth_headers, sample_user, sample_store):
-    response = client.post(
-        "/price-alerts/",
-        json=_alert_body("clean architecture", sample_user.id, [sample_store.id]),
-        headers=auth_headers,
+def user_alert(add_keyword_alert, sample_user, sample_store):
+    """A keyword alert (set up in the database since 6g-2)."""
+    return add_keyword_alert(
+        sample_user.id, "clean architecture", [sample_store.id], frequency_minutes=1440
     )
-    assert response.status_code == 201, response.text
-    return response.json()["data"]
 
 
 def _add_run(test_db, search_config_id, minutes_ago, status="success"):
@@ -117,24 +101,7 @@ def _add_run(test_db, search_config_id, minutes_ago, status="success"):
 
 
 class TestRegularUserOwnAlerts:
-    def test_can_create_alert(self, user_alert, sample_user):
-        assert user_alert["attributes"]["user_id"] == sample_user.id
-        assert user_alert["attributes"]["search_config_id"] is not None
-
-    def test_create_ignores_user_id_of_someone_else(
-        self, client, auth_headers, sample_user, other_user, sample_store
-    ):
-        response = client.post(
-            "/price-alerts/",
-            json=_alert_body("python", other_user.id, [sample_store.id]),
-            headers=auth_headers,
-        )
-        assert response.status_code == 201
-        assert response.json()["data"]["attributes"]["user_id"] == sample_user.id
-
-    def test_can_read_update_and_delete_own_alert(
-        self, client, auth_headers, user_alert
-    ):
+    def test_can_read_and_delete_own_alert(self, client, auth_headers, user_alert):
         alert_id = user_alert["id"]
         base = f"/price-alerts/{alert_id}"
         assert client.get(base, headers=auth_headers).status_code == 200
@@ -142,11 +109,6 @@ class TestRegularUserOwnAlerts:
         assert (
             client.get(f"{base}/opportunities", headers=auth_headers).status_code == 200
         )
-        update = client.put(
-            base, json=_max_price_update(alert_id, 50), headers=auth_headers
-        )
-        assert update.status_code == 200
-        assert update.json()["data"]["attributes"]["max_price"] == 50
         assert client.delete(base, headers=auth_headers).status_code == 204
 
     def test_list_returns_only_own_alerts(
@@ -242,23 +204,18 @@ class TestRunNow:
         assert response.status_code == 409
         dispatch.assert_not_called()
 
-    def test_can_trigger_search_of_paused_alert(self, client, auth_headers, user_alert):
+    def test_can_trigger_search_of_paused_alert(
+        self, client, auth_headers, user_alert, test_db
+    ):
         # Pausing stops the schedule and the emails, not a manual check.
-        alert_id = user_alert["id"]
-        deactivate = {
-            "data": {
-                "type": "price_alert",
-                "id": alert_id,
-                "attributes": {"is_active": False},
-            }
-        }
-        assert (
-            client.put(
-                f"/price-alerts/{alert_id}", json=deactivate, headers=auth_headers
-            ).status_code
-            == 200
-        )
         sc_id = user_alert["attributes"]["search_config_id"]
+        # paused as PUT /price-alerts/{id} did before 6g-2: the alert and its
+        # now unused search
+        test_db.query(PriceAlertModel).filter_by(id=int(user_alert["id"])).update(
+            {"is_active": False}
+        )
+        test_db.query(SavedSearchModel).filter_by(id=sc_id).update({"is_active": False})
+        test_db.commit()
         with patch(DISPATCH, return_value="task-paused") as dispatch:
             response = client.post(
                 f"/search-configs/{sc_id}/trigger", headers=auth_headers
