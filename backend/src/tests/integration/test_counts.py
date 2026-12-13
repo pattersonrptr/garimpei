@@ -26,6 +26,7 @@ from src.app.infrastructure.database_config import Base
 from src.app.stores.persistence.models import Store as StoreModel
 from src.app.stores.persistence.repositories import StoreRepository
 from src.app.stores.use_cases import CountStoresUseCase
+from src.tests.books import add_book
 
 
 @pytest.fixture
@@ -59,9 +60,10 @@ def store(name, is_active=True):
     )
 
 
-def alert(owner, term, is_active=True, deleted_at=None):
+def alert(owner, term, book_id, is_active=True, deleted_at=None):
     return PriceAlertModel(
         search_term=term,
+        canonical_product_id=book_id,
         max_price=100.0,
         is_active=is_active,
         frequency_minutes=60,
@@ -86,13 +88,18 @@ class TestCountPriceAlerts:
     @pytest.fixture
     def alerts(self, db):
         [owner] = add(db, user("ana"))
+        book = add_book(db)
         add(
             db,
-            alert(owner, "active"),
-            alert(owner, "paused", is_active=False),
-            alert(owner, "deleted", deleted_at=datetime.now(UTC)),
+            alert(owner, "active", book),
+            alert(owner, "paused", book, is_active=False),
+            alert(owner, "deleted", book, deleted_at=datetime.now(UTC)),
             alert(
-                owner, "deleted paused", is_active=False, deleted_at=datetime.now(UTC)
+                owner,
+                "deleted paused",
+                book,
+                is_active=False,
+                deleted_at=datetime.now(UTC),
             ),
         )
         return CountPriceAlertsUseCase(PriceAlertRepository(db))

@@ -46,6 +46,7 @@ def alert(**changes) -> PriceAlert:
         is_active=True,
         frequency_minutes=720,
         source_website_ids=[1, 2],
+        canonical_product_id=7,
     )
     return replace(base, **changes)
 

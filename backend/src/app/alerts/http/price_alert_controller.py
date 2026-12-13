@@ -259,15 +259,14 @@ def update_price_alert(
     """
     Update an existing price alert. Regular users can only access their own alerts; staff can access all.
 
-    Only book alerts are updated (6g-2): an alert without a book can only be
-    deleted, and the title (search_term) comes from the book.
+    The title (search_term) comes from the book and cannot be changed.
 
     Returns:
         - 200: Price alert updated successfully
         - 400: Validation errors (invalid type)
         - 403: Permission denied
         - 404: Price alert not found
-        - 422: Invalid field values, search_term sent, or an alert without a book
+        - 422: Invalid field values, or search_term sent
     """
     logger.info(
         f"Updating price alert ID: {price_alert_id}",

@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from src.app.alerts.persistence.models import (
     PriceAlert as PriceAlertModel,
 )
+from src.tests.books import add_book
 
 # ============================================================================
 # JSON:API payload helpers
@@ -54,6 +55,7 @@ class TestPriceAlertSoftDelete:
         Then: The alert is soft-deleted (deleted_at set, is_active=False), not removed from DB
         """
         alert = PriceAlertModel(
+            canonical_product_id=add_book(test_db),
             search_term="laptop",
             max_price=1000.0,
             is_active=True,
@@ -89,6 +91,7 @@ class TestPriceAlertSoftDelete:
         Then: Returns 404
         """
         alert = PriceAlertModel(
+            canonical_product_id=add_book(test_db),
             search_term="tablet",
             max_price=300.0,
             is_active=False,
@@ -112,6 +115,7 @@ class TestPriceAlertSoftDelete:
         Then: Only the active alert is returned
         """
         active = PriceAlertModel(
+            canonical_product_id=add_book(test_db),
             search_term="active item",
             max_price=100.0,
             is_active=True,
@@ -119,6 +123,7 @@ class TestPriceAlertSoftDelete:
             user_id=sample_staff_user.id,
         )
         deleted = PriceAlertModel(
+            canonical_product_id=add_book(test_db),
             search_term="deleted item",
             max_price=200.0,
             is_active=False,

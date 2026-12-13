@@ -336,22 +336,22 @@ def sample_product(test_db, sample_store):
 
 
 # ============================================================================
-# ALERTS WITHOUT A BOOK (old keyword alerts; the API still refuses to edit one)
+# ALERTS (set up in the database, without the API)
 # ============================================================================
 
 
 @pytest.fixture(scope="function")
-def add_keyword_alert(test_db):
-    """Adds an alert without a book, as POST /price-alerts/ made them before
-    6g-2 (keyword alerts; 6g-6 deleted the real ones). Tests use it for the
-    rules that hold for any alert and for the refusal to edit one.
+def add_alert(test_db):
+    """Adds an alert on a new book straight to the database, for the tests of
+    rules that hold for any alert (ownership, listing).
 
-    ``add_keyword_alert(user_id, search_term, store_ids, ...)`` returns the
+    ``add_alert(user_id, search_term, store_ids, ...)`` returns the
     alert as the API shows it (the JSON:API ``data``).
     """
     from src.app.alerts.entities import PriceAlert as PriceAlertEntity
     from src.app.alerts.http.price_alert_presenter import PriceAlertPresenter
     from src.app.alerts.persistence.repositories import PriceAlertRepository
+    from src.tests.books import add_book
 
     def add(
         user_id,
@@ -369,6 +369,7 @@ def add_keyword_alert(test_db):
                 frequency_minutes=frequency_minutes,
                 user_id=user_id,
                 source_website_ids=list(source_website_ids),
+                canonical_product_id=add_book(test_db, search_term),
             )
         )
         response = PriceAlertPresenter.handle_success(alert)

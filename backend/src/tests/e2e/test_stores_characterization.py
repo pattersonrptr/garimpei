@@ -9,6 +9,7 @@ from datetime import datetime
 
 from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
 from src.app.stores.persistence.models import Store as StoreModel
+from src.tests.books import add_book
 
 OLD = datetime(2026, 1, 1, 12, 0, 0)
 
@@ -172,6 +173,7 @@ class TestDeleteStoreInUse:
         self, client, test_db, staff_auth_headers, sample_user, sample_store
     ):
         alert = PriceAlertModel(
+            canonical_product_id=add_book(test_db),
             search_term="dom casmurro",
             max_price=30.0,
             is_active=True,

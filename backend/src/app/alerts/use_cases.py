@@ -286,7 +286,7 @@ class NotifyAlertOpportunitiesUseCase:
 
     Without this, raising an alert's max price (or creating an alert on a book
     already in the catalog) found nothing until the next collection. Paused
-    alerts, and the keyword alerts left until 6g-6, send nothing.
+    alerts send nothing.
     """
 
     def __init__(
@@ -306,7 +306,7 @@ class NotifyAlertOpportunitiesUseCase:
         )
 
     def execute(self, alert: PriceAlertEntity) -> list[NotificationLogEntity]:
-        if not alert.is_active or alert.id is None or not alert.is_book_alert:
+        if not alert.is_active or alert.id is None:
             return []
         log = self.book_alerts.evaluate_alert(alert)
         return [log] if log is not None and log.status == "sent" else []
@@ -351,7 +351,7 @@ class EvaluateBookAlertsUseCase:
 
     def evaluate_alert(self, alert: PriceAlertEntity) -> NotificationLogEntity | None:
         """One alert (just created or changed)."""
-        if not alert.is_active or alert.canonical_product_id is None:
+        if not alert.is_active:
             return None
         return self._notify_best(alert, self._offers(alert.canonical_product_id))
 
@@ -381,11 +381,8 @@ class EvaluateBookAlertsUseCase:
 
 
 class ListMyAlertsUseCase:
-    """A user's product alerts with each product today and the e-mails sent.
-
-    Keyword alerts are left out: they no longer show on the user's screens
-    (Phase 5). Active alerts first, then the newest.
-    """
+    """A user's alerts with each book today and the e-mails sent. Active
+    alerts first, then the newest."""
 
     def __init__(
         self,
@@ -398,9 +395,7 @@ class ListMyAlertsUseCase:
         self.notification_log_repo = notification_log_repo
 
     def execute(self, user_id: int) -> list[MyAlert]:
-        alerts = [
-            a for a in self.price_alert_repo.get_by_user_id(user_id) if a.is_book_alert
-        ]
+        alerts = self.price_alert_repo.get_by_user_id(user_id)
         if not alerts:
             return []
         alerts.sort(key=lambda a: (not a.is_active, -a.created_at.timestamp()))

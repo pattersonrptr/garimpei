@@ -169,21 +169,6 @@ class TestPriceAlertValidatorUpdate:
         assert errors[0].status == "422"
         assert errors[0].source["pointer"] == "/data/attributes/search_term"
 
-    def test_update_of_a_keyword_alert_returns_422(self):
-        """6g-2: an alert without a book can only be deleted (6g-6 deletes
-        the ones left)."""
-        keyword_alert = make_price_alert_entity(
-            search_term="python", canonical_product_id=None, condition=None
-        )
-
-        errors = make_validator(existing=keyword_alert).validate_update_request(
-            1, make_update_request(max_price=30.0)
-        )
-
-        assert len(errors) == 1
-        assert errors[0].code == "KEYWORD_ALERT"
-        assert errors[0].status == "422"
-
     def test_update_with_negative_max_price_returns_422(self):
         errors = make_validator().validate_update_request(
             1, make_update_request(max_price=-50.0)

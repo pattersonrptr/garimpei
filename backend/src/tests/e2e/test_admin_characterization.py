@@ -15,6 +15,7 @@ from src.app.alerts.persistence.models import price_alert_source_website
 from src.app.catalog.entities import ProductCondition
 from src.app.catalog.persistence.models import Product as ProductModel
 from src.app.stores.persistence.models import Store as StoreModel
+from src.tests.books import add_book
 
 START = datetime(2026, 1, 1, 12, 0, 0)
 
@@ -32,6 +33,7 @@ def add_alert(test_db, user_id, search_term="phone", store=None, **fields):
         test_db,
         PriceAlertModel(
             search_term=search_term,
+            canonical_product_id=add_book(test_db),
             max_price=fields.pop("max_price", 500.0),
             is_active=fields.pop("is_active", True),
             frequency_minutes=60,

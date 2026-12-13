@@ -28,6 +28,7 @@ def make_price_alert_entity(**overrides):
         "frequency_minutes": 60,
         "user_id": 1,
         "source_website_ids": [1, 2],
+        "canonical_product_id": 5,
         "created_at": datetime(2024, 1, 1),
         "updated_at": datetime(2024, 1, 1),
     }

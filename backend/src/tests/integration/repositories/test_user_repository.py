@@ -15,6 +15,7 @@ from src.app.accounts.persistence.repositories import UserRepository
 from src.app.accounts.use_cases import UserHasDataError
 from src.app.alerts.persistence.models import PriceAlert
 from src.app.infrastructure.database_config import Base
+from src.tests.books import add_book
 
 # ============================================================================
 # Fixtures
@@ -430,7 +431,14 @@ class TestUserRepositoryDeleteOwnerOfAnAlert:
         self, test_db, user_repository, sample_user_entity
     ):
         user = user_repository.create(sample_user_entity)
-        test_db.add(PriceAlert(search_term="duna", max_price=30.0, user_id=user.id))
+        test_db.add(
+            PriceAlert(
+                search_term="duna",
+                max_price=30.0,
+                user_id=user.id,
+                canonical_product_id=add_book(test_db),
+            )
+        )
         test_db.commit()
 
         with pytest.raises(UserHasDataError):

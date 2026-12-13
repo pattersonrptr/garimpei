@@ -49,13 +49,12 @@ def alert(id_, active=True, age_days=0, product=7):
 
 
 class TestListMyAlerts:
-    def test_active_first_then_newest_without_keyword_alerts(self):
+    def test_active_first_then_newest(self):
         alerts = MagicMock()
         alerts.get_by_user_id.return_value = [
             alert(1, age_days=3),
             alert(2, active=False, age_days=0),
             alert(3, age_days=1),
-            PriceAlert(id=4, search_term="orwell", max_price=9, user_id=1),
         ]
         products = MagicMock()
         products.snapshots.return_value = {7: snapshot(used=18)}
