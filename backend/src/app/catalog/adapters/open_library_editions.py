@@ -1,5 +1,6 @@
 """Works and editions from Open Library (Phase 6, slice 6e-5): the Search API
-(https://openlibrary.org/dev/docs/api/search) finds works for a title, and
+(https://openlibrary.org/dev/docs/api/search) finds works by author and by
+title (6h), and
 ``/works/<id>/editions.json`` lists one work's editions. Keyless.
 """
 
@@ -70,8 +71,17 @@ class OpenLibraryEditions(BookEditionsGateway):
             ) from exc
 
     def search_works(self, term: str, limit: int) -> list[BookWork]:
+        """Books by an author first, then books with the term in the title
+        (6h): a general search mixes books by someone with books about them."""
+        works: dict[str, BookWork] = {}
+        for field in ("author", "title"):
+            for work in self._search(field, term, limit):
+                works.setdefault(work.work_id, work)
+        return list(works.values())[:limit]
+
+    def _search(self, field: str, term: str, limit: int) -> list[BookWork]:
         body = self._get(
-            SEARCH_URL, {"q": term, "limit": limit, "fields": SEARCH_FIELDS}
+            SEARCH_URL, {field: term, "limit": limit, "fields": SEARCH_FIELDS}
         )
         works = []
         for doc in (body or {}).get("docs") or []:

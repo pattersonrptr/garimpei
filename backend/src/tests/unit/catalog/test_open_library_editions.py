@@ -103,7 +103,7 @@ class TestSearchWorks:
 
         OpenLibraryEditions(http=http).search_works("dom casmurro", 10)
 
-        asked = sorted(
+        asked = {
             (
                 url,
                 params.get("author"),
@@ -112,11 +112,12 @@ class TestSearchWorks:
                 params["limit"],
             )
             for url, params in http.calls
-        )
-        assert asked == [
+        }
+        assert len(http.calls) == 2
+        assert asked == {
             (SEARCH_URL, None, "dom casmurro", None, 10),
             (SEARCH_URL, "dom casmurro", None, None, 10),
-        ]
+        }
 
     def test_books_by_the_author_come_before_books_with_the_name_in_the_title(self):
         # "Kevin Mitnick": his own books, then Takedown, a book about him (6h).
