@@ -40,6 +40,15 @@ class OfferSink(ABC):
         """Deliver one offer. Raises on failure."""
 
 
+class FinishedLookups(ABC):
+    """Tells the backend a book's lookup ended (POST /books/<isbn>/lookup-finished,
+    6h-3), so the book page stops saying "still searching"."""
+
+    @abstractmethod
+    def finished(self, isbn13: str) -> None:
+        """Every store was asked for the book. Raises on failure."""
+
+
 class CollectionQueue(ABC):
     """Which products a store should be asked for, stalest first (the backend's
     GET /offers/collection-queue)."""
