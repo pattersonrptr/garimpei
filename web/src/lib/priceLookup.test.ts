@@ -51,6 +51,19 @@ describe("lookupNotice (a book a user just added, 6e-3)", () => {
     expect(lookupNotice({ offers: [offer], addedAt: secondsAgo(30) }, NOW)).toBeNull();
   });
 
+  it("says nothing once the collectors say the lookup ended: no store has the book (6h-3)", () => {
+    expect(
+      lookupNotice({ offers: [], addedAt: secondsAgo(30), lookedUpAt: secondsAgo(5) }, NOW),
+    ).toBeNull();
+  });
+
+  it("keeps searching while the lookup has not ended", () => {
+    expect(lookupNotice({ offers: [], addedAt: secondsAgo(30), lookedUpAt: null }, NOW)).toEqual({
+      message: "Buscando preços nas lojas…",
+      refresh: true,
+    });
+  });
+
   it("says nothing for a book with no date", () => {
     expect(lookupNotice({ offers: [], addedAt: null }, NOW)).toBeNull();
   });
