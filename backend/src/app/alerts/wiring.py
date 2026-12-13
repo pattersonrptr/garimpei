@@ -2,7 +2,7 @@
 
 Alerts' own controller and catalog's controllers call these factories with
 the request's database session, so they never see alerts' adapters
-(listings, stores, owners, mailer, keyword searches). The alert e-mail goes
+(listings, stores, owners, mailer). The alert e-mail goes
 through ``alert_mailer()``, the one place that picks the e-mail sender.
 """
 
@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 from src.app.accounts import wiring as accounts_wiring
 from src.app.alerts.http.validators import PriceAlertValidator
 from src.app.alerts.persistence.book_finder import CatalogBookFinder
-from src.app.alerts.persistence.keyword_searches import SearchConfigKeywordSearches
 from src.app.alerts.persistence.listings import CatalogListings
 from src.app.alerts.persistence.mailer import EmailSenderMailer
 from src.app.alerts.persistence.owners import UserAccountOwners
@@ -33,17 +32,13 @@ from src.app.alerts.use_cases import (
     CreatePriceAlertUseCase,
     DeletePriceAlertUseCase,
     EvaluateBookAlertsUseCase,
-    EvaluateProductAlertsUseCase,
     NotifyAlertOpportunitiesUseCase,
     OpportunityNotifier,
-    SendPriceAlertNotificationUseCase,
     UpdatePriceAlertUseCase,
 )
 from src.app.billing import wiring as billing_wiring
-from src.app.catalog.entities import AlertEvaluation
 from src.app.catalog.ports import PriceAlertChecks
 from src.app.infrastructure.services.email_service import get_email_sender
-from src.app.searches import wiring as searches_wiring
 from src.app.stores import wiring as stores_wiring
 from src.config import settings
 
@@ -67,15 +62,6 @@ def _stores(db: Session) -> StoreReaderOverStores:
 
 def _owners(db: Session) -> UserAccountOwners:
     return UserAccountOwners(accounts_wiring.user_by_id(db))
-
-
-def _searches(db: Session) -> SearchConfigKeywordSearches:
-    return SearchConfigKeywordSearches(
-        create=searches_wiring.create_saved_search(db),
-        get=searches_wiring.saved_search_by_id(db),
-        find_by_term=searches_wiring.saved_search_by_term(db),
-        update=searches_wiring.update_saved_search(db),
-    )
 
 
 def book_finder(db: Session) -> BookFinder:
@@ -105,7 +91,7 @@ def update_price_alert(db: Session) -> UpdatePriceAlertUseCase:
 
 
 def delete_price_alert(db: Session) -> DeletePriceAlertUseCase:
-    return DeletePriceAlertUseCase(PriceAlertRepository(db), _searches(db))
+    return DeletePriceAlertUseCase(PriceAlertRepository(db))
 
 
 def alert_opportunities(db: Session) -> NotifyAlertOpportunitiesUseCase:
@@ -116,18 +102,6 @@ def alert_opportunities(db: Session) -> NotifyAlertOpportunitiesUseCase:
         notification_log_repo=NotificationLogRepository(db),
         owners=_owners(db),
         stores=_stores(db),
-        mailer=alert_mailer(),
-    )
-
-
-def send_price_alert_notification(db: Session) -> SendPriceAlertNotificationUseCase:
-    """The best match for one alert, e-mailed to its owner (staff endpoint)."""
-    return SendPriceAlertNotificationUseCase(
-        price_alert_repo=PriceAlertRepository(db),
-        listings=CatalogListings(db),
-        owners=_owners(db),
-        stores=_stores(db),
-        notification_log_repo=NotificationLogRepository(db),
         mailer=alert_mailer(),
     )
 
@@ -148,18 +122,6 @@ def evaluate_book_alerts(db: Session) -> EvaluateBookAlertsUseCase:
     )
 
 
-def evaluate_product_alerts(db: Session) -> EvaluateProductAlertsUseCase:
-    """Active alerts checked against one product (staff endpoint)."""
-    return EvaluateProductAlertsUseCase(
-        listings=CatalogListings(db),
-        price_alert_repo=PriceAlertRepository(db),
-        notification_log_repo=NotificationLogRepository(db),
-        owners=_owners(db),
-        stores=_stores(db),
-        mailer=alert_mailer(),
-    )
-
-
 class CatalogAlertChecks(PriceAlertChecks):
     """Catalog's PriceAlertChecks port over alerts' evaluation use cases."""
 
@@ -168,12 +130,6 @@ class CatalogAlertChecks(PriceAlertChecks):
 
     def check_book(self, canonical_product_id: int) -> None:
         evaluate_book_alerts(self.db).execute(canonical_product_id)
-
-    def check_product(self, product_id: int) -> AlertEvaluation:
-        sent, skipped, stop_reason = evaluate_product_alerts(self.db).execute(
-            product_id
-        )
-        return AlertEvaluation(sent=len(sent), skipped=skipped, stop_reason=stop_reason)
 
 
 def count_price_alerts(db: Session) -> CountPriceAlertsUseCase:

@@ -105,10 +105,6 @@ class TestRegularUserOwnAlerts:
         alert_id = user_alert["id"]
         base = f"/price-alerts/{alert_id}"
         assert client.get(base, headers=auth_headers).status_code == 200
-        assert client.get(f"{base}/products", headers=auth_headers).status_code == 200
-        assert (
-            client.get(f"{base}/opportunities", headers=auth_headers).status_code == 200
-        )
         assert client.delete(base, headers=auth_headers).status_code == 204
 
     def test_list_returns_only_own_alerts(
@@ -232,7 +228,7 @@ class TestRunNow:
 class TestOtherUsersAlert:
     @pytest.mark.parametrize(
         "method,suffix",
-        [("get", ""), ("get", "/products"), ("get", "/opportunities"), ("delete", "")],
+        [("get", ""), ("delete", "")],
     )
     def test_is_not_found(self, client, other_headers, user_alert, method, suffix):
         response = getattr(client, method)(
@@ -329,12 +325,6 @@ class TestServiceUser:
         sc_id = user_alert["attributes"]["search_config_id"]
         assert sc_id in [int(c["id"]) for c in listed]
 
-    def test_can_notify_alert(self, client, service_headers, user_alert):
-        response = client.post(
-            f"/price-alerts/{user_alert['id']}/notify", headers=service_headers
-        )
-        assert response.status_code != 403
-
 
 class TestPublicListingData:
     def test_regular_user_can_read(self, client, auth_headers, sample_product):
@@ -345,10 +335,4 @@ class TestPublicListingData:
         self, client, auth_headers, sample_product
     ):
         response = client.delete(f"/products/{sample_product.id}", headers=auth_headers)
-        assert response.status_code == 403
-
-    def test_regular_user_cannot_notify(self, client, auth_headers, user_alert):
-        response = client.post(
-            f"/price-alerts/{user_alert['id']}/notify", headers=auth_headers
-        )
         assert response.status_code == 403

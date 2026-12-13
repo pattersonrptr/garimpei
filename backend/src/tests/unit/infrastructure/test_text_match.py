@@ -6,7 +6,6 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from src.app.infrastructure.database.text_match import (
     fold_text,
-    text_contains,
     title_contains,
 )
 
@@ -30,19 +29,6 @@ products = Table(
 )
 def test_fold_text(raw, folded):
     assert fold_text(raw) == folded
-
-
-@pytest.mark.parametrize(
-    "title,term,expected",
-    [
-        ("Migrando Sistemas Monolíticos para Microsserviços", "microsservicos", True),
-        ("Migrando Sistemas Monolíticos para Microsserviços", "MICROSSERVIÇOS", True),
-        ("Python Fluente | Luciano Ramalho", "python fluente", True),
-        ("escova bigode - limpa desenhos", "arquitetura limpa", False),
-    ],
-)
-def test_text_contains(title, term, expected):
-    assert text_contains(title, term) is expected
 
 
 def _compile(expr, dialect):

@@ -1,12 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.http.auth import (
     can_access_owned_resource,
     get_current_active_user,
-    get_current_staff_user,
     is_staff_or_superuser,
 )
 from src.app.alerts import wiring
@@ -29,13 +27,7 @@ from src.app.alerts.use_cases import (
     ListPriceAlertsUseCase,
     NotifyAlertOpportunitiesUseCase,
 )
-from src.app.catalog import wiring as catalog_wiring
-from src.app.catalog.http.product_presenter import ProductPresenter
-from src.app.catalog.http.product_schema import ProductsCollectionResponse
-from src.app.catalog.ports import ProductRepositoryInterface
-from src.app.catalog.use_cases import SearchProductsByTermUseCase
 from src.app.infrastructure.database_config import get_db
-from src.common.jsonapi import JsonApiError, JsonApiErrorResponse
 from src.config.logging_config import get_logger
 
 router = APIRouter(tags=["price_alerts"], prefix="/price-alerts")
@@ -48,11 +40,6 @@ logger = get_logger(__name__)
 def get_price_alert_repository(db=Depends(get_db)) -> PriceAlertRepository:
     """Dependency injection for PriceAlertRepository."""
     return PriceAlertRepository(db)
-
-
-def get_product_repository(db=Depends(get_db)) -> ProductRepositoryInterface:
-    """Catalog's products, for the listings an alert found."""
-    return catalog_wiring.products(db)
 
 
 def get_alert_opportunities_use_case(
@@ -257,99 +244,6 @@ def get_price_alert(
     return PriceAlertPresenter.handle_success(price_alert)
 
 
-@router.get("/{price_alert_id}/products", response_model=ProductsCollectionResponse)
-def get_products_by_price_alert(
-    price_alert_id: int,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-    filter_by_max_price: bool = Query(
-        default=True,
-        description="When true, only return products at or below the alert's max_price",
-    ),
-    price_alert_repo: PriceAlertRepository = Depends(get_price_alert_repository),
-    product_repo: ProductRepositoryInterface = Depends(get_product_repository),
-    current_user: UserEntity = Depends(get_current_active_user),
-):
-    """
-    Get products matching a price alert's criteria, sorted by price ascending.
-
-    Searches products whose title matches the alert's search_term and
-    belong to one of the alert's source websites. By default, only
-    products at or below the alert's max_price are returned.
-
-    Returns:
-        - 200: Collection of matching products with pagination meta
-        - 403: Permission denied
-        - 404: Price alert not found
-    """
-    logger.debug(
-        f"Getting products for price alert ID: {price_alert_id}",
-        extra={
-            "action": "get_products_by_price_alert",
-            "price_alert_id": price_alert_id,
-            "user_id": current_user.id,
-        },
-    )
-
-    owned = GetPriceAlertByIdUseCase(price_alert_repo).execute(price_alert_id)
-    if not owned or not can_access_owned_resource(owned.user_id, current_user):
-        return PriceAlertPresenter.handle_not_found(f"id {price_alert_id}", "/data/id")
-
-    products, total = SearchProductsByTermUseCase(product_repo).execute(
-        search_term=owned.search_term,
-        store_ids=owned.source_website_ids,
-        max_price=owned.max_price if filter_by_max_price else None,
-        limit=limit,
-        offset=offset,
-    )
-    return ProductPresenter.handle_collection_success(products, total)
-
-
-@router.get(
-    "/{price_alert_id}/opportunities", response_model=ProductsCollectionResponse
-)
-def get_opportunities_by_price_alert(
-    price_alert_id: int,
-    limit: int = Query(default=20, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-    price_alert_repo: PriceAlertRepository = Depends(get_price_alert_repository),
-    product_repo: ProductRepositoryInterface = Depends(get_product_repository),
-    current_user: UserEntity = Depends(get_current_active_user),
-):
-    """
-    Get opportunity products for a price alert (always filtered by max_price).
-
-    Returns products whose title matches the alert's search_term, belong to
-    one of the alert's source websites, and are priced at or below max_price.
-
-    Returns:
-        - 200: Collection of opportunity products with pagination meta
-        - 403: Permission denied
-        - 404: Price alert not found
-    """
-    logger.debug(
-        f"Getting opportunities for price alert ID: {price_alert_id}",
-        extra={
-            "action": "get_opportunities_by_price_alert",
-            "price_alert_id": price_alert_id,
-            "user_id": current_user.id,
-        },
-    )
-
-    owned = GetPriceAlertByIdUseCase(price_alert_repo).execute(price_alert_id)
-    if not owned or not can_access_owned_resource(owned.user_id, current_user):
-        return PriceAlertPresenter.handle_not_found(f"id {price_alert_id}", "/data/id")
-
-    products, total = SearchProductsByTermUseCase(product_repo).execute(
-        search_term=owned.search_term,
-        store_ids=owned.source_website_ids,
-        max_price=owned.max_price,
-        limit=limit,
-        offset=offset,
-    )
-    return ProductPresenter.handle_collection_success(products, total)
-
-
 @router.put("/{price_alert_id}", response_model=PriceAlertReadResponse)
 def update_price_alert(
     price_alert_id: int,
@@ -498,75 +392,3 @@ def delete_price_alert(
         },
     )
     return None
-
-
-@router.post("/{price_alert_id}/notify", status_code=200)
-def trigger_price_alert_notification(
-    price_alert_id: int,
-    db: Session = Depends(get_db),
-    current_user: UserEntity = Depends(get_current_staff_user),
-):
-    """
-    Trigger email notification for a price alert. Regular users can only access their own alerts; staff can access all.
-
-    Searches for matching products below the alert's max_price and sends
-    an email to the alert's owner with the best match.
-
-    Rate limiting: max 1 email per alert per NOTIFICATION_RATE_LIMIT_MINUTES (default 60).
-
-    Returns:
-        - 200: Notification result (sent, skipped, or failed)
-        - 403: Permission denied
-        - 404: Price alert not found
-    """
-    logger.info(
-        f"Triggering notification for price alert ID: {price_alert_id}",
-        extra={
-            "action": "trigger_notification",
-            "price_alert_id": price_alert_id,
-            "user_id": current_user.id,
-        },
-    )
-
-    use_case = wiring.send_price_alert_notification(db)
-    logs, error = use_case.execute(price_alert_id)
-
-    if error and not logs:
-        if "not found" in error.lower():
-            return JSONResponse(
-                status_code=404,
-                content=JsonApiErrorResponse(
-                    errors=[
-                        JsonApiError(
-                            status="404",
-                            code="NOT_FOUND",
-                            title="Price alert not found",
-                            detail=error,
-                            source={"pointer": "/data/id"},
-                        )
-                    ]
-                ).model_dump(),
-                media_type="application/vnd.api+json",
-            )
-        return {
-            "data": {
-                "type": "notification_results",
-                "attributes": {
-                    "status": "skipped",
-                    "message": error,
-                    "notifications_sent": 0,
-                },
-            }
-        }
-
-    sent_count = sum(1 for log in logs if log.status == "sent")
-    return {
-        "data": {
-            "type": "notification_results",
-            "attributes": {
-                "status": "sent" if sent_count > 0 else "failed",
-                "message": error if error else f"{sent_count} notification(s) sent",
-                "notifications_sent": sent_count,
-            },
-        }
-    }

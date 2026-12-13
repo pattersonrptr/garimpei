@@ -12,14 +12,10 @@ from src.app.alerts.persistence.models import (
 from src.app.alerts.persistence.models import (
     PriceAlert as PriceAlertModel,
 )
-from src.app.alerts.persistence.models import (
-    price_alert_source_website,
-)
 from src.app.alerts.ports import (
     NotificationLogRepositoryInterface,
     PriceAlertRepositoryInterface,
 )
-from src.app.infrastructure.database.text_match import text_contains
 from src.app.stores.persistence.models import Store as StoreModel
 
 
@@ -227,18 +223,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
             .count()
         )
 
-    def count_active_by_search_config_id(self, search_config_id: int) -> int:
-        """Count active, non-deleted price alerts that reference a given SearchConfig."""
-        return (
-            self.db.query(PriceAlertModel)
-            .filter(
-                PriceAlertModel.search_config_id == search_config_id,
-                PriceAlertModel.is_active.is_(True),
-                PriceAlertModel.deleted_at.is_(None),
-            )
-            .count()
-        )
-
     def get_by_book_and_user_id(
         self, canonical_product_id: int, user_id: int, condition: str
     ) -> PriceAlertEntity | None:
@@ -266,48 +250,6 @@ class PriceAlertRepository(PriceAlertRepositoryInterface):
             .all()
         )
         return [self._to_entity(r) for r in records]
-
-    def find_matching_alerts_for_product(
-        self,
-        product_title: str,
-        source_website_id: int,
-        current_price: float,
-    ) -> list[PriceAlertEntity]:
-        """Find all active alerts matching a product's title, source and price.
-
-        Matches when:
-        - alert.is_active is True
-        - alert.search_term appears in product_title (case/accent-insensitive)
-        - source_website_id is in alert.source_website_ids (M2M)
-        - current_price <= alert.max_price
-        """
-        # SQL-level filter: active, price fits, source website matches
-        records = (
-            self.db.query(PriceAlertModel)
-            .options(joinedload(PriceAlertModel.source_websites))
-            .join(
-                price_alert_source_website,
-                PriceAlertModel.id == price_alert_source_website.c.price_alert_id,
-            )
-            .filter(
-                PriceAlertModel.is_active.is_(True),
-                PriceAlertModel.deleted_at.is_(None),
-                PriceAlertModel.max_price >= current_price,
-                price_alert_source_website.c.source_website_id == source_website_id,
-            )
-            .all()
-        )
-        # Post-filter: search_term must appear in product_title
-        # (case- and accent-insensitive, same rule as title_contains in SQL)
-        matched = []
-        seen_ids: set[int] = set()
-        for record in records:
-            if record.id in seen_ids:
-                continue
-            seen_ids.add(record.id)
-            if text_contains(product_title, record.search_term):
-                matched.append(self._to_entity(record))
-        return matched
 
 
 class NotificationLogRepository(NotificationLogRepositoryInterface):
@@ -366,33 +308,6 @@ class NotificationLogRepository(NotificationLogRepositoryInterface):
             .all()
         )
         return [self._to_entity(r) for r in records]
-
-    def get_last_sent_for_alert(
-        self, price_alert_id: int
-    ) -> NotificationLogEntity | None:
-        """Return the most recent successfully sent notification for a price alert."""
-        db_log = (
-            self.db.query(NotificationLogModel)
-            .filter(
-                NotificationLogModel.price_alert_id == price_alert_id,
-                NotificationLogModel.status == "sent",
-            )
-            .order_by(desc(NotificationLogModel.sent_at))
-            .first()
-        )
-        return self._to_entity(db_log) if db_log else None
-
-    def count_since(self, price_alert_id: int, since: datetime) -> int:
-        """Count successfully sent notifications for a price alert since a given time."""
-        return (
-            self.db.query(NotificationLogModel)
-            .filter(
-                NotificationLogModel.price_alert_id == price_alert_id,
-                NotificationLogModel.status == "sent",
-                NotificationLogModel.sent_at >= since,
-            )
-            .count()
-        )
 
     def get_all(
         self,

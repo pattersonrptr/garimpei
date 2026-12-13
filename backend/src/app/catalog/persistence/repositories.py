@@ -332,44 +332,6 @@ class ProductRepository(ProductRepositoryInterface):
         }
         return ProductEntity(**product_dict)
 
-    def search_by_term_and_sources(
-        self,
-        search_term: str,
-        store_ids: list[int],
-        max_price: float | None = None,
-        limit: int = 50,
-        offset: int = 0,
-    ) -> tuple[list[ProductEntity], int]:
-        """Search products by title (case/accent-insensitive) + store ids, with latest price."""
-        price_sq = self._latest_price_subquery()
-
-        # Base query: products matching search_term + store_ids
-        query = (
-            self.db.query(ProductModel, price_sq.c.price, price_sq.c.created_at)
-            .outerjoin(price_sq, ProductModel.id == price_sq.c.product_id)
-            .filter(
-                title_contains(ProductModel.title, search_term),
-                ProductModel.source_website_id.in_(store_ids),
-                ProductModel.is_available.is_(True),
-            )
-        )
-
-        # Optional max_price filter
-        if max_price is not None:
-            query = query.filter(price_sq.c.price <= max_price)
-
-        total = query.count()
-
-        # Sort by price ascending (cheapest first), nulls last
-        query = query.order_by(
-            asc(price_sq.c.price).nulls_last(),
-            desc(ProductModel.updated_at),
-        )
-
-        results = query.offset(offset).limit(limit).all()
-
-        return self._rows_to_entities(results), total
-
 
 class PriceHistoryRepository(PriceHistoryRepositoryInterface):
     """SQLAlchemy implementation of PriceHistoryRepositoryInterface."""

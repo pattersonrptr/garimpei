@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import JSONResponse
 
 from src.app.accounts.entities import User as UserEntity
 from src.app.accounts.http.auth import (
@@ -11,7 +10,6 @@ from src.app.catalog import wiring
 from src.app.catalog.entities import Product as ProductEntity
 from src.app.catalog.entities import ProductListFilters
 from src.app.catalog.http.listing_scope import get_listing_scope
-from src.app.catalog.http.price_alert_checks import get_price_alert_checks
 from src.app.catalog.http.product_presenter import ProductPresenter
 from src.app.catalog.http.product_schema import (
     ProductCreateRequest,
@@ -22,7 +20,6 @@ from src.app.catalog.http.product_schema import (
 from src.app.catalog.http.validators import ProductValidator
 from src.app.catalog.ports import (
     ListingScope,
-    PriceAlertChecks,
     ProductRepositoryInterface,
 )
 from src.app.catalog.use_cases import (
@@ -34,7 +31,6 @@ from src.app.catalog.use_cases import (
     UpdateProductUseCase,
 )
 from src.app.infrastructure.database_config import get_db
-from src.common.jsonapi import JsonApiError, JsonApiErrorResponse
 from src.config.logging_config import get_logger
 
 router = APIRouter(tags=["products"], prefix="/products")
@@ -393,82 +389,3 @@ def delete_product(
     )
 
     return None
-
-
-@router.post("/{product_id}/evaluate-alerts", status_code=200)
-def evaluate_product_alerts(
-    product_id: int,
-    alerts: PriceAlertChecks = Depends(get_price_alert_checks),
-    current_user: UserEntity = Depends(get_current_staff_user),
-):
-    """
-    Evaluate all active price alerts against a specific product.
-
-    After a product is created/updated, call this endpoint to automatically
-    find matching PriceAlerts and trigger email notifications.
-
-    Dedup: if a notification was already sent for the same product + alert
-    pair, it will be skipped.
-
-    Requires staff or superuser access.
-
-    Returns:
-        - 200: Evaluation result with counts
-        - 404: Product not found
-    """
-    logger.info(
-        f"Evaluating alerts for product ID: {product_id}",
-        extra={
-            "action": "evaluate_product_alerts",
-            "product_id": product_id,
-            "user_id": current_user.id,
-        },
-    )
-
-    evaluation = alerts.check_product(product_id)
-    error, skipped = evaluation.stop_reason, evaluation.skipped
-
-    if error:
-        if "not found" in error.lower():
-            return JSONResponse(
-                status_code=404,
-                content=JsonApiErrorResponse(
-                    errors=[
-                        JsonApiError(
-                            status="404",
-                            code="NOT_FOUND",
-                            title="Product not found",
-                            detail=error,
-                            source={"pointer": "/data/id"},
-                        )
-                    ]
-                ).model_dump(),
-                media_type="application/vnd.api+json",
-            )
-        # Non-error skip reasons (no price, no matching alerts)
-        return {
-            "data": {
-                "type": "evaluate_alerts_results",
-                "attributes": {
-                    "status": "skipped",
-                    "message": error,
-                    "notifications_sent": 0,
-                    "skipped": 0,
-                },
-            }
-        }
-
-    sent_count = evaluation.sent
-    return {
-        "data": {
-            "type": "evaluate_alerts_results",
-            "attributes": {
-                "status": "sent" if sent_count > 0 else "no_matches",
-                "message": (
-                    f"{sent_count} notification(s) sent, {skipped} skipped (dedup)"
-                ),
-                "notifications_sent": sent_count,
-                "skipped": skipped,
-            },
-        }
-    }

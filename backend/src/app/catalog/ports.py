@@ -4,7 +4,6 @@ from datetime import datetime
 from sqlalchemy import ColumnElement
 
 from src.app.catalog.entities import (
-    AlertEvaluation,
     BookDetail,
     BookEdition,
     BookMetadata,
@@ -136,34 +135,6 @@ class ProductRepositoryInterface(ABC):
 
         Returns:
             True if product was deleted, False if product not found
-        """
-        raise NotImplementedError
-
-    @abstractmethod
-    def search_by_term_and_sources(
-        self,
-        search_term: str,
-        store_ids: list[int],
-        max_price: float | None = None,
-        limit: int = 50,
-        offset: int = 0,
-    ) -> tuple[list["ProductEntity"], int]:
-        """
-        Search products whose title matches a search term (case-insensitive)
-        and belong to one of the given stores.
-
-        Optionally filters by max_price (latest price from price_history).
-        Results are sorted by latest price ascending.
-
-        Args:
-            search_term: Keyword to match against product title
-            store_ids: ids of the stores to search
-            max_price: Optional maximum price filter
-            limit: Maximum number of results
-            offset: Number of results to skip
-
-        Returns:
-            Tuple of (list of ProductEntity with current_price populated, total count)
         """
         raise NotImplementedError
 
@@ -393,11 +364,6 @@ class PriceAlertChecks(ABC):
     @abstractmethod
     def check_book(self, canonical_product_id: int) -> None:
         """Check the book's alerts right after an offer for it came in."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def check_product(self, product_id: int) -> AlertEvaluation:
-        """Check every active alert against one product (staff endpoint)."""
         raise NotImplementedError
 
 
