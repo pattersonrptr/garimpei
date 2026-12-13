@@ -317,7 +317,7 @@ def update_alert(client, headers, alert_id, **attributes):
 
 
 class TestAnAlertNeedsABook:
-    """6g-2: the keyword path is closed; what is left of it goes in 6g-5."""
+    """6g-2: the API creates alerts only on a book."""
 
     def test_an_alert_without_a_book_is_refused(
         self, client, auth_headers, sample_user, sample_store, test_db
@@ -360,27 +360,6 @@ class TestAnAlertNeedsABook:
         assert error["source"]["pointer"] == "/data/attributes/search_term"
         shown = client.get(f"/price-alerts/{alert['id']}", headers=auth_headers)
         assert shown.json()["data"]["attributes"]["search_term"] == "1984"
-
-    def test_a_keyword_alert_cannot_be_changed(
-        self, client, auth_headers, sample_user, sample_store, add_keyword_alert
-    ):
-        alert = add_keyword_alert(sample_user.id, "python", [sample_store.id], 100)
-
-        response = update_alert(client, auth_headers, alert["id"], max_price=50)
-
-        assert response.status_code == 422, response.json()
-        assert response.json()["errors"][0]["code"] == "KEYWORD_ALERT"
-        shown = client.get(f"/price-alerts/{alert['id']}", headers=auth_headers)
-        assert shown.json()["data"]["attributes"]["max_price"] == 100
-
-    def test_a_keyword_alert_can_still_be_deleted(
-        self, client, auth_headers, sample_user, sample_store, add_keyword_alert
-    ):
-        alert = add_keyword_alert(sample_user.id, "python", [sample_store.id])
-
-        response = client.delete(f"/price-alerts/{alert['id']}", headers=auth_headers)
-
-        assert response.status_code == 204
 
 
 class TestChangingABookAlert:

@@ -292,7 +292,7 @@ class CollectionQueueRepositoryInterface(ABC):
 
 class BookCatalogReader(ABC):
     """What the public pages read: books with their matched offers. Only offers
-    linked to a book are public; keyword-alert listings never show."""
+    linked to a book are public."""
 
     @abstractmethod
     def search(

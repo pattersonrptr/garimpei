@@ -58,7 +58,7 @@ class PriceAlertValidator:
                     status="422",
                     code="INVALID_FIELD",
                     title="Validation error",
-                    detail="Send either 'search_term' or 'isbn', not both",
+                    detail="'search_term' is not accepted: the title comes from the book",
                     source={"pointer": "/data/attributes/isbn"},
                 )
             )
@@ -229,20 +229,5 @@ class PriceAlertValidator:
 
         if errors:
             return errors
-
-        # Validation 6: an alert without a book can only be deleted (6g-2);
-        # 6g-6 deletes the ones left
-        existing_alert = self.price_alert_repo.get_by_id(price_alert_id)
-        if existing_alert is not None and not existing_alert.is_book_alert:
-            errors.append(
-                JsonApiError(
-                    status="422",
-                    code="KEYWORD_ALERT",
-                    title="Validation error",
-                    detail="This alert has no book: delete it and create an "
-                    "alert on a book",
-                    source={"pointer": "/data"},
-                )
-            )
 
         return errors

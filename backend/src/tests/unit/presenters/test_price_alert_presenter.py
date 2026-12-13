@@ -25,6 +25,7 @@ from src.common.jsonapi import JsonApiError
 def sample_price_alert_entity():
     """Sample price alert entity for testing."""
     return PriceAlertEntity(
+        canonical_product_id=3,
         id=1,
         search_term="notebook lenovo",
         max_price=3500.00,
@@ -42,6 +43,7 @@ def sample_price_alert_entity():
 def sample_price_alert_collection(sample_price_alert_entity):
     """Sample collection of price alert entities for testing."""
     second = PriceAlertEntity(
+        canonical_product_id=3,
         id=2,
         search_term="iphone 15",
         max_price=5000.00,
@@ -135,6 +137,7 @@ class TestPriceAlertPresenterHandleSuccess:
         Then: Should correctly reflect is_active=False
         """
         entity = PriceAlertEntity(
+            canonical_product_id=3,
             id=5,
             search_term="test",
             max_price=100.00,
@@ -154,6 +157,7 @@ class TestPriceAlertPresenterHandleSuccess:
         Then: Should return empty list for source_website_ids
         """
         entity = PriceAlertEntity(
+            canonical_product_id=3,
             id=3,
             search_term="test",
             max_price=200.00,

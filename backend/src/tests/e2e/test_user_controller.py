@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from src.app.alerts.persistence.models import PriceAlert as PriceAlertModel
 from src.app.billing.persistence.models import Subscription as SubscriptionModel
+from src.tests.books import add_book
 from src.tests.e2e.test_subscription_controller import _seed_plans
 
 
@@ -492,7 +493,12 @@ class TestUserDeleteRefusedWhenTheUserHasData:
         self, client, test_db, sample_user, superuser_auth_headers
     ):
         test_db.add(
-            PriceAlertModel(search_term="duna", max_price=30.0, user_id=sample_user.id)
+            PriceAlertModel(
+                canonical_product_id=add_book(test_db),
+                search_term="duna",
+                max_price=30.0,
+                user_id=sample_user.id,
+            )
         )
         test_db.commit()
 
@@ -507,6 +513,7 @@ class TestUserDeleteRefusedWhenTheUserHasData:
     ):
         test_db.add(
             PriceAlertModel(
+                canonical_product_id=add_book(test_db),
                 search_term="duna",
                 max_price=30.0,
                 user_id=sample_user.id,
@@ -541,7 +548,12 @@ class TestUserDeleteRefusedWhenTheUserHasData:
         self, client, test_db, sample_user, superuser_auth_headers
     ):
         test_db.add(
-            PriceAlertModel(search_term="duna", max_price=30.0, user_id=sample_user.id)
+            PriceAlertModel(
+                canonical_product_id=add_book(test_db),
+                search_term="duna",
+                max_price=30.0,
+                user_id=sample_user.id,
+            )
         )
         test_db.commit()
 
@@ -575,15 +587,20 @@ class TestUserListShowsPlanAndAlerts:
         test_db.add_all(
             [
                 PriceAlertModel(
-                    search_term="duna", max_price=30.0, user_id=sample_user.id
+                    canonical_product_id=add_book(test_db),
+                    search_term="duna",
+                    max_price=30.0,
+                    user_id=sample_user.id,
                 ),
                 PriceAlertModel(
+                    canonical_product_id=add_book(test_db),
                     search_term="neuromancer",
                     max_price=40.0,
                     user_id=sample_user.id,
                     is_active=False,
                 ),
                 PriceAlertModel(
+                    canonical_product_id=add_book(test_db),
                     search_term="fundacao",
                     max_price=50.0,
                     user_id=sample_user.id,

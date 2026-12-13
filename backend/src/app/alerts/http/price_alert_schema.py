@@ -31,8 +31,8 @@ class PriceAlertAttributes(BaseModel):
 class PriceAlertAttributesForCreation(BaseModel):
     """Attributes for price alert creation.
 
-    A keyword alert sends ``search_term``; a book alert sends ``isbn`` (and
-    ``condition``, default "any") instead, and watches every store.
+    An alert sends ``isbn`` (and ``condition``, default "any") and watches
+    every store; ``search_term`` is refused (the title comes from the book).
     """
 
     search_term: str | None = None

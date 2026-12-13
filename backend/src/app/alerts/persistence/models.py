@@ -47,7 +47,7 @@ class PriceAlert(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     # Book alerts (Phase 4): the book and the condition watched.
     canonical_product_id = Column(
-        Integer, ForeignKey("canonical_products.id"), nullable=True
+        Integer, ForeignKey("canonical_products.id"), nullable=False
     )
     condition = Column(String(10), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)

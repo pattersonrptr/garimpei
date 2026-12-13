@@ -20,7 +20,7 @@ export interface PriceAlert {
 }
 
 export interface PriceAlertCreatePayload {
-  /** A keyword alert sends searchTerm; a book alert sends isbn and condition. */
+  /** An alert is on a book: send isbn and condition (the API refuses searchTerm). */
   searchTerm?: string
   isbn?: string
   condition?: BookCondition

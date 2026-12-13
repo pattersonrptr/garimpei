@@ -79,7 +79,7 @@ def my_alerts(
     use_case: ListMyAlertsUseCase = Depends(get_my_alerts_use_case),
     current_user: UserEntity = Depends(get_current_active_user),
 ):
-    """The logged-in user's product alerts, active first (keyword alerts left out)."""
+    """The logged-in user's alerts, active first."""
     items = use_case.execute(current_user.id)
     return JSONResponse(
         content={"data": [_resource(i) for i in items], "meta": {"total": len(items)}},

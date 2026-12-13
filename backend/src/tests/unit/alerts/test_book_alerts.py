@@ -30,7 +30,3 @@ class TestAcceptsCondition:
     )
     def test_matches_the_offer_condition(self, wanted, offer, accepted):
         assert book_alert(wanted).accepts_condition(offer) is accepted
-
-    def test_keyword_alerts_are_not_book_alerts(self):
-        assert not PriceAlert(search_term="x", max_price=1).is_book_alert
-        assert book_alert("any").is_book_alert

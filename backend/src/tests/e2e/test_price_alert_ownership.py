@@ -70,9 +70,9 @@ def _max_price_update(alert_id, max_price):
 
 
 @pytest.fixture
-def user_alert(add_keyword_alert, sample_user, sample_store):
-    """A keyword alert (set up in the database since 6g-2)."""
-    return add_keyword_alert(
+def user_alert(add_alert, sample_user, sample_store):
+    """An alert on a book, set up in the database."""
+    return add_alert(
         sample_user.id, "clean architecture", [sample_store.id], frequency_minutes=1440
     )
 

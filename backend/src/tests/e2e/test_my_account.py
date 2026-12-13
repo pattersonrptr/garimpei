@@ -194,14 +194,5 @@ class TestMyAlerts:
         assert item["attributes"]["today"]["condition"] == "used"
         assert item["attributes"]["notices"] == {"total": 0, "recent": []}
 
-    def test_keyword_alerts_are_left_out(
-        self, client, auth_headers, sample_user, sample_store, book, add_keyword_alert
-    ):
-        add_keyword_alert(
-            sample_user.id, "orwell", [sample_store.id], 30, frequency_minutes=1440
-        )
-
-        assert client.get("/me/alerts", headers=auth_headers).json()["data"] == []
-
     def test_needs_a_login(self, client):
         assert client.get("/me/alerts").status_code == 401  # no token
