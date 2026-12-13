@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from src.app.alerts.entities import (
     AlertLimits,
@@ -14,31 +14,15 @@ from src.app.alerts.ports import (
     AlertLimitsReader,
     AlertMailer,
     AlertOwnerReader,
-    KeywordSearches,
     Listings,
     NotificationLogRepositoryInterface,
     PriceAlertRepositoryInterface,
     ProductSnapshotReader,
     StoreReader,
 )
-from src.config import settings
 from src.config.logging_config import get_logger
 
-
-def _cleanup_orphaned_search_config(
-    price_alert_repo: PriceAlertRepositoryInterface,
-    searches: KeywordSearches,
-    search_config_id: int | None,
-) -> None:
-    """Deactivate a SearchConfig if no other active PriceAlerts use it."""
-    if search_config_id is None:
-        return
-    active_count = price_alert_repo.count_active_by_search_config_id(search_config_id)
-    if active_count == 0:
-        config = searches.get_by_id(search_config_id)
-        if config and config.is_active:
-            config.is_active = False
-            searches.update(config.id, config)
+logger = get_logger(__name__)
 
 
 class CreatePriceAlertUseCase:
@@ -134,32 +118,15 @@ class UpdatePriceAlertUseCase:
 
 
 class DeletePriceAlertUseCase:
-    """Soft-delete a price alert, cleaning up orphaned SearchConfig."""
+    """Soft-delete a price alert."""
 
-    def __init__(
-        self,
-        price_alert_repo: PriceAlertRepositoryInterface,
-        searches: KeywordSearches,
-    ):
+    def __init__(self, price_alert_repo: PriceAlertRepositoryInterface):
         self.price_alert_repo = price_alert_repo
-        self.searches = searches
 
     def execute(self, price_alert_id: int) -> bool:
-        existing = self.price_alert_repo.get_by_id(price_alert_id)
-        if not existing:
+        if not self.price_alert_repo.get_by_id(price_alert_id):
             return False
-
-        search_config_id = existing.search_config_id
-        deleted = self.price_alert_repo.delete(price_alert_id)
-
-        if deleted and search_config_id:
-            _cleanup_orphaned_search_config(
-                self.price_alert_repo,
-                self.searches,
-                search_config_id,
-            )
-
-        return deleted
+        return self.price_alert_repo.delete(price_alert_id)
 
 
 class CreateNotificationLogUseCase:
@@ -218,117 +185,6 @@ class DeleteNotificationLogUseCase:
 
     def execute(self, notification_log_id: int) -> bool:
         return self.notification_log_repo.delete(notification_log_id)
-
-
-class SendPriceAlertNotificationUseCase:
-    """Check a price alert for matching products and send email notifications.
-
-    Rate limiting: max 1 email per alert per NOTIFICATION_RATE_LIMIT_MINUTES.
-
-    Returns a list of NotificationLogEntity records created (one per product notified).
-    """
-
-    def __init__(
-        self,
-        price_alert_repo: PriceAlertRepositoryInterface,
-        listings: Listings,
-        owners: AlertOwnerReader,
-        stores: StoreReader,
-        notification_log_repo: NotificationLogRepositoryInterface,
-        mailer: AlertMailer,
-    ):
-        self.price_alert_repo = price_alert_repo
-        self.listings = listings
-        self.owners = owners
-        self.stores = stores
-        self.notification_log_repo = notification_log_repo
-        self.mailer = mailer
-
-    def execute(
-        self, price_alert_id: int
-    ) -> tuple[list[NotificationLogEntity], str | None]:
-        """Send notifications for a price alert.
-
-        Returns (logs, error_message):
-            - logs: list of created NotificationLog entries
-            - error_message: None on success, or description of why it was skipped
-        """
-        alert = self.price_alert_repo.get_by_id(price_alert_id)
-        if not alert:
-            return [], "Price alert not found"
-
-        if not alert.is_active:
-            return [], "Price alert is inactive"
-
-        # Rate limit check
-        rate_limit_minutes = settings.NOTIFICATION_RATE_LIMIT_MINUTES
-        since = datetime.now(UTC) - timedelta(minutes=rate_limit_minutes)
-        recent_count = self.notification_log_repo.count_since(price_alert_id, since)
-        if recent_count > 0:
-            return [], (
-                f"Rate limited: notification already sent within "
-                f"the last {rate_limit_minutes} minutes"
-            )
-
-        # The best match only: the cheapest listing at or under the max price
-        best_product = self.listings.cheapest_match(
-            search_term=alert.search_term,
-            store_ids=alert.source_website_ids,
-            max_price=alert.max_price,
-        )
-
-        if best_product is None:
-            return [], "No matching products found below max price"
-
-        # Get user info
-        user = self.owners.get_by_id(alert.user_id)
-        if not user:
-            return [], "User not found"
-        if not user.is_active:
-            return [], "User is deactivated"
-
-        # Resolve source website name
-        source_website = self.stores.get_by_id(best_product.store_id)
-        source_website_name = source_website.name if source_website else "Unknown"
-
-        # Send email
-        result = self.mailer.send_price_alert_email(
-            to_email=user.email,
-            search_term=alert.search_term,
-            product_title=best_product.title,
-            product_price=best_product.price or 0.0,
-            max_price=alert.max_price,
-            product_url=best_product.url,
-            source_website_name=source_website_name,
-        )
-
-        # Record notification log
-        subject = alert_subject(
-            alert.search_term, best_product.price or 0.0, source_website_name
-        )
-
-        log_entry = NotificationLogEntity(
-            price_alert_id=price_alert_id,
-            user_id=alert.user_id,
-            product_id=best_product.id,
-            email_to=user.email,
-            subject=subject,
-            status="sent" if result.success else "failed",
-            error_message=result.error_message,
-        )
-        created_log = self.notification_log_repo.create(log_entry)
-
-        # Update last_triggered_at on the price alert
-        alert.last_triggered_at = datetime.now(UTC)
-        self.price_alert_repo.update(price_alert_id, alert)
-
-        if not result.success:
-            return [created_log], f"Email send failed: {result.error_message}"
-
-        return [created_log], None
-
-
-logger = get_logger(__name__)
 
 
 class OpportunityNotifier:
@@ -428,100 +284,13 @@ class OpportunityNotifier:
         return created_log
 
 
-class EvaluateProductAlertsUseCase:
-    """Evaluate all active price alerts against a specific product.
-
-    Given a product_id:
-    1. Load the product and its latest price.
-    2. Find all active PriceAlerts whose search_term matches the product title,
-       whose source_website_ids include the product's source, and whose
-       max_price >= the product's current price.
-    3. For each matching alert, skip if a notification was already sent for
-       this exact product + alert pair (dedup).
-    4. Send an email notification and create a NotificationLog entry.
-
-    Returns (notifications_sent: list[NotificationLogEntity], skipped: int, error: str | None).
-    """
-
-    def __init__(
-        self,
-        listings: Listings,
-        price_alert_repo: PriceAlertRepositoryInterface,
-        notification_log_repo: NotificationLogRepositoryInterface,
-        owners: AlertOwnerReader,
-        stores: StoreReader,
-        mailer: AlertMailer,
-    ):
-        self.listings = listings
-        self.price_alert_repo = price_alert_repo
-        self.notification_log_repo = notification_log_repo
-        self.owners = owners
-        self.stores = stores
-        self.mailer = mailer
-
-    def execute(
-        self, product_id: int
-    ) -> tuple[list[NotificationLogEntity], int, str | None]:
-        """Run the evaluation.
-
-        Returns:
-            (sent_logs, skipped_count, error_message)
-            - sent_logs: list of NotificationLog entries created
-            - skipped_count: number of alerts skipped (dedup)
-            - error_message: None on success, or reason for early exit
-        """
-        # 1. Load product
-        product = self.listings.get_by_id(product_id)
-        if not product:
-            return [], 0, "Product not found"
-
-        # 2. Its latest price
-        if product.price is None:
-            return [], 0, "Product has no price history"
-
-        current_price = product.price
-
-        # 3. Find matching alerts
-        matching_alerts = self.price_alert_repo.find_matching_alerts_for_product(
-            product_title=product.title,
-            source_website_id=product.store_id,
-            current_price=current_price,
-        )
-
-        if not matching_alerts:
-            return [], 0, "No matching alerts found"
-
-        # Resolve source website name once
-        source_website = self.stores.get_by_id(product.store_id)
-        source_website_name = source_website.name if source_website else "Unknown"
-
-        notifier = OpportunityNotifier(
-            self.notification_log_repo,
-            self.owners,
-            self.price_alert_repo,
-            self.mailer,
-        )
-        sent_logs: list[NotificationLogEntity] = []
-        skipped = 0
-        for alert in matching_alerts:
-            log = notifier.notify(alert, product, current_price, source_website_name)
-            if log is None:
-                skipped += 1
-            elif log.status == "sent":
-                sent_logs.append(log)
-
-        return sent_logs, skipped, None
-
-
 class NotifyAlertOpportunitiesUseCase:
-    """When an alert is created or changed, check the listings already collected.
+    """When an alert is created or changed, check the offers already collected.
 
-    Without this, raising an alert's max price (or creating an alert for
-    something already in the catalog) found nothing until the next scrape.
-    Paused alerts send nothing.
+    Without this, raising an alert's max price (or creating an alert on a book
+    already in the catalog) found nothing until the next collection. Paused
+    alerts, and the keyword alerts left until 6g-6, send nothing.
     """
-
-    MAX_LISTINGS = 50
 
     def __init__(
         self,
@@ -532,38 +301,18 @@ class NotifyAlertOpportunitiesUseCase:
         stores: StoreReader,
         mailer: AlertMailer,
     ):
-        self.listings = listings
-        self.stores = stores
-        self.notifier = OpportunityNotifier(
+        notifier = OpportunityNotifier(
             notification_log_repo, owners, price_alert_repo, mailer
         )
         self.book_alerts = EvaluateBookAlertsUseCase(
-            listings, price_alert_repo, stores, self.notifier
+            listings, price_alert_repo, stores, notifier
         )
 
     def execute(self, alert: PriceAlertEntity) -> list[NotificationLogEntity]:
-        if not alert.is_active or alert.id is None:
+        if not alert.is_active or alert.id is None or not alert.is_book_alert:
             return []
-        if alert.is_book_alert:
-            log = self.book_alerts.evaluate_alert(alert)
-            return [log] if log is not None and log.status == "sent" else []
-        products = self.listings.opportunities_for_alert(
-            alert.id, limit=self.MAX_LISTINGS
-        )
-        site_names: dict[int, str] = {}
-        sent: list[NotificationLogEntity] = []
-        for product in products:
-            price = product.price
-            if price is None:
-                continue
-            site_id = product.store_id
-            if site_id not in site_names:
-                site = self.stores.get_by_id(site_id)
-                site_names[site_id] = site.name if site else "Unknown"
-            log = self.notifier.notify(alert, product, price, site_names[site_id])
-            if log is not None and log.status == "sent":
-                sent.append(log)
-        return sent
+        log = self.book_alerts.evaluate_alert(alert)
+        return [log] if log is not None and log.status == "sent" else []
 
 
 class EvaluateBookAlertsUseCase:

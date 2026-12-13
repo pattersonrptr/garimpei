@@ -3,7 +3,6 @@
 from sqlalchemy.orm import Session
 
 from src.app.alerts.entities import Listing
-from src.app.alerts.persistence.listing_scope import AlertListingScope
 from src.app.alerts.ports import Listings
 from src.app.catalog.entities import Product, ProductListFilters
 from src.app.catalog.persistence.repositories import ProductRepository
@@ -11,29 +10,11 @@ from src.app.catalog.persistence.repositories import ProductRepository
 
 class CatalogListings(Listings):
     def __init__(self, db: Session):
-        self.products = ProductRepository(db, AlertListingScope())
+        self.products = ProductRepository(db)
 
     def get_by_id(self, listing_id: int) -> Listing | None:
         product = self.products.get_by_id(listing_id)
         return _listing(product) if product else None
-
-    def cheapest_match(
-        self, search_term: str, store_ids: list[int], max_price: float
-    ) -> Listing | None:
-        products, _ = self.products.search_by_term_and_sources(
-            search_term=search_term,
-            store_ids=store_ids,
-            max_price=max_price,
-            limit=1,
-            offset=0,
-        )
-        return _listing(products[0]) if products else None
-
-    def opportunities_for_alert(self, alert_id: int, limit: int) -> list[Listing]:
-        return self._listings(
-            limit,
-            ProductListFilters(matching_alert_id=alert_id, opportunities_only=True),
-        )
 
     def available_offers_for_book(
         self, canonical_product_id: int, limit: int

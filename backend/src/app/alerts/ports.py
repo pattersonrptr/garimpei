@@ -1,11 +1,9 @@
 from abc import ABC, abstractmethod
-from datetime import datetime
 
 from src.app.alerts.entities import (
     AlertLimits,
     AlertOwner,
     BookRef,
-    KeywordSearch,
     Listing,
     MailResult,
     NoticeHistory,
@@ -92,36 +90,6 @@ class PriceAlertRepositoryInterface(ABC):
         """Count non-deleted price alerts (active or paused) using a SearchConfig."""
         raise NotImplementedError
 
-    @abstractmethod
-    def count_active_by_search_config_id(self, search_config_id: int) -> int:
-        """Count active price alerts that reference a given SearchConfig."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def find_matching_alerts_for_product(
-        self,
-        product_title: str,
-        source_website_id: int,
-        current_price: float,
-    ) -> list[PriceAlertEntity]:
-        """Find all active price alerts that match a given product.
-
-        A match occurs when:
-        - alert.is_active is True
-        - alert.search_term appears in product_title (case/accent-insensitive)
-        - source_website_id is in alert.source_website_ids
-        - current_price <= alert.max_price
-
-        Args:
-            product_title: The product title to match against alert search terms.
-            source_website_id: The product's source website ID.
-            current_price: The product's current price.
-
-        Returns:
-            List of matching PriceAlert entities.
-        """
-        raise NotImplementedError
-
 
 class AlertOwnerReader(ABC):
     """The owners alerts e-mail when an offer reaches the target."""
@@ -150,34 +118,6 @@ class AlertMailer(ABC):
         raise NotImplementedError
 
 
-class KeywordSearches(ABC):
-    """The collector searches keyword alerts create, reactivate and pause."""
-
-    @abstractmethod
-    def get_by_search_term_and_user_id(
-        self, search_term: str, user_id: int
-    ) -> KeywordSearch | None:
-        """The user's search for this term; None when there is none."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def get_by_id(self, search_config_id: int) -> KeywordSearch | None:
-        """The search with this id; None when it does not exist."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def create(self, search: KeywordSearch) -> KeywordSearch:
-        """Save a new search and return it with its id."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def update(
-        self, search_config_id: int, search: KeywordSearch
-    ) -> KeywordSearch | None:
-        """Save the term, state, frequency, user and stores; None when not found."""
-        raise NotImplementedError
-
-
 class StoreReader(ABC):
     """The stores alerts accept in requests and name in e-mails."""
 
@@ -193,20 +133,6 @@ class Listings(ABC):
     @abstractmethod
     def get_by_id(self, listing_id: int) -> Listing | None:
         """The listing with its latest price; None when it does not exist."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def cheapest_match(
-        self, search_term: str, store_ids: list[int], max_price: float
-    ) -> Listing | None:
-        """The cheapest available listing whose title contains the term, in one
-        of the stores, at or under the max price; None when there is none."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def opportunities_for_alert(self, alert_id: int, limit: int) -> list[Listing]:
-        """Listings matching a keyword alert (term and stores) at or under its
-        max price, at most ``limit``."""
         raise NotImplementedError
 
     @abstractmethod
@@ -242,18 +168,6 @@ class NotificationLogRepositoryInterface(ABC):
     @abstractmethod
     def get_by_price_alert_id(self, price_alert_id: int) -> list[NotificationLogEntity]:
         """Return all logs for a given price alert, ordered by sent_at desc."""
-        ...
-
-    @abstractmethod
-    def get_last_sent_for_alert(
-        self, price_alert_id: int
-    ) -> NotificationLogEntity | None:
-        """Return the most recent successfully sent notification for a price alert."""
-        ...
-
-    @abstractmethod
-    def count_since(self, price_alert_id: int, since: datetime) -> int:
-        """Count successfully sent notifications for a price alert since a given time."""
         ...
 
     @abstractmethod

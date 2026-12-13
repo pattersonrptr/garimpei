@@ -45,8 +45,3 @@ def fold_text(text: str) -> str:
     """Lowercase and strip accents: "Microsserviços" -> "microsservicos"."""
     decomposed = unicodedata.normalize("NFKD", text)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
-
-
-def text_contains(haystack: str, needle: str) -> bool:
-    """Python counterpart of ``title_contains``."""
-    return fold_text(needle) in fold_text(haystack)

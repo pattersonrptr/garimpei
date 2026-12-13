@@ -22,13 +22,9 @@ from src.app.searches.ports import (
     SearchRunRepositoryInterface,
 )
 from src.app.searches.use_cases import (
-    CreateSavedSearchUseCase,
     DeleteSavedSearchUseCase,
-    FindSavedSearchByTermUseCase,
-    GetSavedSearchUseCase,
     ListSearchRunsUseCase,
     RunSearchNowUseCase,
-    UpdateSavedSearchUseCase,
 )
 from src.app.stores import wiring as stores_wiring
 
@@ -58,22 +54,6 @@ def saved_search_validator(db: Session) -> SavedSearchValidator:
 def search_run_validator(db: Session) -> SearchRunValidator:
     """Checks run create requests (status, counts, the search exists)."""
     return SearchRunValidator(SearchRunRepository(db), SavedSearchRepository(db))
-
-
-def create_saved_search(db: Session) -> CreateSavedSearchUseCase:
-    return CreateSavedSearchUseCase(SavedSearchRepository(db))
-
-
-def saved_search_by_id(db: Session) -> GetSavedSearchUseCase:
-    return GetSavedSearchUseCase(SavedSearchRepository(db))
-
-
-def saved_search_by_term(db: Session) -> FindSavedSearchByTermUseCase:
-    return FindSavedSearchByTermUseCase(SavedSearchRepository(db))
-
-
-def update_saved_search(db: Session) -> UpdateSavedSearchUseCase:
-    return UpdateSavedSearchUseCase(SavedSearchRepository(db))
 
 
 def delete_saved_search(db: Session) -> DeleteSavedSearchUseCase:

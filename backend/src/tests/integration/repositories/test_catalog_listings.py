@@ -163,62 +163,7 @@ def test_unknown_listing_is_none(listings):
 # cheapest_match
 
 
-def test_cheapest_match_is_the_lowest_price_at_or_under_the_max(db, listings):
-    a_listing(db, "iPhone 13 azul", prices=priced(2600.0))
-    cheapest = a_listing(db, "iPhone 13 preto", prices=priced(2400.0))
-    a_listing(db, "iPhone 13 rosa", prices=priced(3100.0))
-
-    match = listings.cheapest_match("iphone 13", [OLX], max_price=2600.0)
-
-    assert match.id == cheapest.id
-    assert match.price == 2400.0
-
-
-def test_cheapest_match_leaves_out_other_stores_and_unavailable_listings(db, listings):
-    a_listing(db, "iPhone 13 Enjoei", store=ENJOEI, prices=priced(1000.0))
-    a_listing(db, "iPhone 13 vendido", prices=priced(1100.0), available=False)
-    expected = a_listing(db, "iPhone 13 OLX", prices=priced(2000.0))
-
-    match = listings.cheapest_match("iPhone 13", [OLX], max_price=2600.0)
-
-    assert match.id == expected.id
-
-
-def test_cheapest_match_is_none_when_every_price_is_above_the_max(db, listings):
-    a_listing(db, "iPhone 13", prices=priced(3100.0))
-
-    assert listings.cheapest_match("iPhone 13", [OLX], max_price=2600.0) is None
-
-
 # opportunities_for_alert
-
-
-def test_opportunities_are_the_alerts_matches_at_or_under_its_max_price(db, listings):
-    alert = a_keyword_alert(db, "iPhone 13", max_price=2600.0, stores=[OLX])
-    at_max = a_listing(db, "iPhone 13 preto", prices=priced(2600.0))
-    a_listing(db, "iPhone 13 caro", prices=priced(2601.0))
-    a_listing(db, "iPhone 13 Enjoei", store=ENJOEI, prices=priced(1000.0))
-    a_listing(db, "Galaxy S23", prices=priced(1000.0))
-
-    found = listings.opportunities_for_alert(alert.id, limit=50)
-
-    assert [listing.id for listing in found] == [at_max.id]
-
-
-def test_opportunities_ignore_other_alerts(db, listings):
-    alert = a_keyword_alert(db, "iPhone 13", max_price=2600.0, stores=[OLX])
-    a_keyword_alert(db, "Galaxy", max_price=2600.0, stores=[OLX])
-    a_listing(db, "Galaxy S23", prices=priced(1000.0))
-
-    assert listings.opportunities_for_alert(alert.id, limit=50) == []
-
-
-def test_opportunities_stop_at_the_limit(db, listings):
-    alert = a_keyword_alert(db, "iPhone 13", max_price=2600.0, stores=[OLX])
-    for color in ("azul", "preto", "rosa"):
-        a_listing(db, f"iPhone 13 {color}", prices=priced(2000.0))
-
-    assert len(listings.opportunities_for_alert(alert.id, limit=2)) == 2
 
 
 # available_offers_for_book

@@ -46,9 +46,6 @@ export const ENDPOINTS = {
     list: `${BASE}/price-alerts/`,
     byId: (id: string) => `${BASE}/price-alerts/${id}`,
     byUser: (userId: number) => `${BASE}/price-alerts/user/${userId}`,
-    products: (id: string) => `${BASE}/price-alerts/${id}/products`,
-    opportunities: (id: string) => `${BASE}/price-alerts/${id}/opportunities`,
-    notify: (id: string) => `${BASE}/price-alerts/${id}/notify`,
   },
   plans: {
     list: `${BASE}/plans/`,

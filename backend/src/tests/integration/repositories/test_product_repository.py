@@ -383,15 +383,6 @@ class TestProductRepositoryFreshness:
 
         self.assert_latest_point(product)
 
-    def test_search_carries_the_last_check(
-        self, product_repository, offer_with_points, sample_store
-    ):
-        (product,), _ = product_repository.search_by_term_and_sources(
-            "iPhone", [sample_store.id]
-        )
-
-        self.assert_latest_point(product)
-
     def test_an_offer_never_priced_has_no_last_check(
         self, product_repository, sample_product_entity
     ):
