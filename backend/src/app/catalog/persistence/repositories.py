@@ -1,5 +1,6 @@
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta, timezone
+from typing import cast
 
 from sqlalchemy import asc, desc, exists, func
 from sqlalchemy.exc import IntegrityError
@@ -37,6 +38,7 @@ from src.app.catalog.ports import (
     CanonicalProductRepositoryInterface,
     CatalogIsbns,
     CollectionQueueRepositoryInterface,
+    FinishedLookups,
     PriceHistoryRepositoryInterface,
     ProductRepositoryInterface,
 )
@@ -587,8 +589,8 @@ class CanonicalProductRepository(
 _BRAZIL = timezone(timedelta(hours=-3))
 
 
-class BookCatalogRepository(BookCatalogReader):
-    """SQLAlchemy read model for the public pages."""
+class BookCatalogRepository(BookCatalogReader, FinishedLookups):
+    """SQLAlchemy read model for the public pages, and when a lookup ended."""
 
     def __init__(self, db: Session):
         self.db = db
@@ -622,6 +624,16 @@ class BookCatalogRepository(BookCatalogReader):
         if row is None:
             return None
         return self._detail(row, self._offers_by_book([row.id]).get(row.id, []))
+
+    def mark_looked_up(self, isbn13: str, at: datetime) -> bool:
+        row = self._by_isbn(isbn13)
+        if row is None:
+            return False
+        self.db.query(CanonicalProductModel).filter_by(id=row.id).update(
+            {"looked_up_at": at.astimezone(UTC).replace(tzinfo=None)}  # naive UTC
+        )
+        self.db.commit()
+        return True
 
     def daily_lows(self, isbn13: str, since: datetime) -> list[DailyLow]:
         row = self._by_isbn(isbn13)
@@ -713,4 +725,5 @@ class BookCatalogRepository(BookCatalogReader):
             attributes=dict(row.attributes or {}),
             offers=tuple(offers),
             added_at=_as_utc(row.created_at),
+            looked_up_at=_as_utc(cast(datetime | None, row.looked_up_at)),
         )

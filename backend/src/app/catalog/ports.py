@@ -290,6 +290,15 @@ class CollectionQueueRepositoryInterface(ABC):
         raise NotImplementedError
 
 
+class FinishedLookups(ABC):
+    """The collectors say when they finished asking the stores for a book a
+    user added (6h-3), so the book page stops saying "still searching"."""
+
+    @abstractmethod
+    def mark_looked_up(self, isbn13: str, at: datetime) -> bool:
+        """Record the time. False: the catalog has no such book."""
+
+
 class BookCatalogReader(ABC):
     """What the public pages read: books with their matched offers. Only offers
     linked to a book are public."""
