@@ -158,42 +158,7 @@ export const api = {
     return productId
   },
 
-  /** Create an alert through the API, for the customer unless another account is given. */
-  async createAlert(
-    term: string,
-    maxPrice: number,
-    sourceSlugs = ['estante_virtual'],
-    account = CUSTOMER,
-    isActive = true,
-  ) {
-    const sourceIds = await Promise.all(sourceSlugs.map(api.sourceId))
-    const token = await getAuthToken(account.username, account.password)
-    const ctx = await request.newContext({
-      baseURL: API_BASE,
-      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
-    })
-    const resp = await ctx.post('/price-alerts/', {
-      data: jsonApi('price_alert', {
-        search_term: term,
-        max_price: maxPrice,
-        user_id: userIdOf(token),
-        is_active: isActive,
-        frequency_minutes: 360,
-        source_website_ids: sourceIds,
-      }),
-    })
-    expect(resp.status(), await resp.text()).toBe(201)
-    const id = (await resp.json()).data.id as string
-    await ctx.dispose()
-    return id
-  },
-
-  /** Shortcut for an alert owned by the customer. */
-  async createCustomerAlert(term: string, maxPrice: number, sourceSlugs = ['estante_virtual']) {
-    return api.createAlert(term, maxPrice, sourceSlugs, CUSTOMER)
-  },
-
-  /** Remove everything the stories created: customer alerts, their searches, test products. */
+  /** Remove everything the stories created: customer alerts and test products. */
   async reset() {
     const customer = await apiContext(CUSTOMER.username, CUSTOMER.password)
     for (const alert of await listAll(customer, '/price-alerts/')) {
@@ -206,11 +171,6 @@ export const api = {
     for (const alert of await listAll(admin, `/price-alerts/user/${adminId}`)) {
       if (String(alert.attributes.search_term ?? '').startsWith(TERM_PREFIX)) {
         await admin.delete(`/price-alerts/${alert.id}`)
-      }
-    }
-    for (const config of await listAll(admin, '/search-configs/')) {
-      if (String(config.attributes.search_term ?? '').startsWith(TERM_PREFIX)) {
-        await admin.delete(`/search-configs/${config.id}`)
       }
     }
     for (const product of await listAll(admin, '/products/')) {
@@ -270,17 +230,6 @@ export async function cleanupTestWebsites(prefix = 'e2e-'): Promise<void> {
   for (const item of await listAll(ctx, '/source-websites/')) {
     if (String(item.attributes.name ?? '').startsWith(prefix)) {
       await ctx.delete(`/source-websites/${item.id}`)
-    }
-  }
-  await ctx.dispose()
-}
-
-/** Delete all search configs whose search_term starts with a given prefix. */
-export async function cleanupTestConfigs(prefix = 'e2e-'): Promise<void> {
-  const ctx = await apiContext()
-  for (const item of await listAll(ctx, '/search-configs/')) {
-    if (String(item.attributes.search_term ?? '').startsWith(prefix)) {
-      await ctx.delete(`/search-configs/${item.id}`)
     }
   }
   await ctx.dispose()

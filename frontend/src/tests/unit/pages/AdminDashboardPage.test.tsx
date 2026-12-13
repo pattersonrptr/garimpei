@@ -26,8 +26,6 @@ const SUMMARY: AdminSummary = {
   activeAlerts: 7,
   totalSourceWebsites: 6,
   activeSourceWebsites: 5,
-  recentExecutions: [],
-  scraperStats: { recentTotal: 20, successCount: 17, failedCount: 3 },
 }
 
 const BLANK: StoreRunState = {

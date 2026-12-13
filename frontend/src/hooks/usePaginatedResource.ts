@@ -1,8 +1,8 @@
 /**
  * Generic paginated resource hook.
  *
- * Eliminates the repetition from the old frontend where useProducts,
- * useSearchConfigs and useSourceWebsites were 90% identical.
+ * One hook for every paged list (products, stores, users, ...), so each
+ * page does not repeat the same loading and paging state.
  *
  * Usage:
  *   const { items, total, loading, error, pagination, setPagination, reload } =

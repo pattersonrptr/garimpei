@@ -7,7 +7,6 @@
 
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
 import MenuBookIcon from '@mui/icons-material/MenuBook'
-import ManageSearchIcon from '@mui/icons-material/ManageSearch'
 import InventoryIcon from '@mui/icons-material/Inventory'
 import PeopleIcon from '@mui/icons-material/People'
 import PublicIcon from '@mui/icons-material/Public'
@@ -40,7 +39,6 @@ const ADMIN_ITEMS = [
   { label: 'nav.adminDashboard', path: '/admin', icon: <AdminPanelSettingsIcon /> },
   { label: 'nav.products', path: '/products', icon: <InventoryIcon /> },
   { label: 'nav.users', path: '/admin/users', icon: <PeopleIcon /> },
-  { label: 'nav.searchConfigs', path: '/admin/search-configs', icon: <ManageSearchIcon /> },
   { label: 'nav.sourceWebsites', path: '/admin/source-websites', icon: <PublicIcon /> },
 ] as const
 

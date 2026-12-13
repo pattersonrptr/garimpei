@@ -2,7 +2,7 @@
  * Administrator stories. Letters point to docs/qa/exploratory-report.md.
  */
 
-import { PRODUCT_PREFIX, TERM_PREFIX, api, expect, test } from '../fixtures'
+import { PRODUCT_PREFIX, api, expect, test } from '../fixtures'
 
 test.describe('Administrator stories', () => {
   test.beforeEach(async () => {
@@ -11,22 +11,6 @@ test.describe('Administrator stories', () => {
 
   test.afterAll(async () => {
     await api.reset()
-  })
-
-  test('A: deleting a search still used by an alert explains why it cannot go', async ({
-    authenticatedPage: page,
-  }) => {
-    const term = `${TERM_PREFIX} in use`
-    await api.createCustomerAlert(term, 50)
-
-    await page.goto('/admin/search-configs')
-    await page.getByRole('searchbox', { name: /search/i }).fill(term)
-    const row = page.getByRole('row').filter({ hasText: term })
-    await row.getByRole('button', { name: 'Delete' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /confirm|delete/i }).click()
-
-    await expect(page.getByText(/used by 1 alert/i)).toBeVisible()
-    await expect(row).toBeVisible()
   })
 
   test('G: "select all" offers to delete the whole page of products', async ({

@@ -10,20 +10,6 @@
       "active_one": "{{count}} ativo",
       "active_other": "{{count}} ativos"
     },
-    "executions": {
-      "title": "Últimas execuções",
-      "configId": "ID da busca",
-      "status": "Status",
-      "results": "Resultados",
-      "started": "Início",
-      "error": "Erro"
-    },
-    "executionStatus": {
-      "success": "sucesso",
-      "failed": "falhou",
-      "running": "rodando",
-      "pending": "pendente"
-    },
     "stores": {
       "title": "Lojas",
       "ok": "{{count}} ok",
@@ -75,44 +61,6 @@
       "promoteMessage": "{{name}} poderá gerenciar tudo no admin.",
       "promoteConfirm": "Promover"
     }
-  },
-  "searchConfigs": {
-    "title": "Configurações de busca",
-    "new": "Nova busca",
-    "newTitle": "Nova configuração de busca",
-    "loadFailed": "Não foi possível carregar as configurações de busca.",
-    "fields": {
-      "searchTerm": "Termo de busca",
-      "frequencyDays": "Frequência (dias)",
-      "preferredTime": "Horário preferido",
-      "sources": "Sites de origem",
-      "active": "Ativa"
-    },
-    "editTitle": "Editar busca — {{name}}",
-    "toast": {
-      "required": "Informe o termo de busca",
-      "created": "Busca criada",
-      "createFailed": "Não foi possível criar a busca",
-      "updated": "Busca atualizada",
-      "updateFailed": "Não foi possível atualizar a busca",
-      "deleted": "Busca excluída",
-      "deleteFailed": "Não foi possível excluir a busca",
-      "bulkDeleted_one": "{{count}} busca excluída",
-      "bulkDeleted_other": "{{count}} buscas excluídas",
-      "bulkDeleteFailed": "Não foi possível excluir algumas buscas",
-      "inUse_one": "Esta busca é usada por {{count}} alerta. Exclua ou altere o alerta antes.",
-      "inUse_other": "Esta busca é usada por {{count}} alertas. Exclua ou altere os alertas antes.",
-      "bulkInUse": "{{count}} das buscas selecionadas são usadas por alertas e foram mantidas."
-    },
-    "dialogs": {
-      "deleteTitle": "Excluir busca",
-      "deleteMessage": "Tem certeza de que quer excluir esta configuração de busca?",
-      "bulkDeleteTitle": "Excluir buscas",
-      "bulkDeleteMessage_one": "Tem certeza de que quer excluir {{count}} busca?",
-      "bulkDeleteMessage_other": "Tem certeza de que quer excluir {{count}} buscas?"
-    },
-    "search": "Pesquisar",
-    "searchHint": "Filtrar pelo termo de busca"
   },
   "sourceWebsites": {
     "title": "Lojas",
