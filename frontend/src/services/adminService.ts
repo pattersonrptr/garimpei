@@ -8,22 +8,6 @@ export interface AdminSummary {
   activeAlerts: number
   totalSourceWebsites: number
   activeSourceWebsites: number
-  recentExecutions: ScraperExecution[]
-  scraperStats: {
-    recentTotal: number
-    successCount: number
-    failedCount: number
-  }
-}
-
-export interface ScraperExecution {
-  id: number
-  searchConfigId: number
-  status: string
-  resultsCount: number | null
-  errorMessage: string | null
-  startedAt: string | null
-  finishedAt: string | null
 }
 
 export async function getAdminSummary(): Promise<AdminSummary> {
@@ -38,22 +22,5 @@ export async function getAdminSummary(): Promise<AdminSummary> {
     activeAlerts: attrs['active-alerts'],
     totalSourceWebsites: attrs['total-source-websites'],
     activeSourceWebsites: attrs['active-source-websites'],
-    recentExecutions: (attrs['recent-executions'] ?? []).map(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (e: any) => ({
-        id: e.id,
-        searchConfigId: e['search-config-id'],
-        status: e.status,
-        resultsCount: e['results-count'],
-        errorMessage: e['error-message'],
-        startedAt: e['started-at'],
-        finishedAt: e['finished-at'],
-      }),
-    ),
-    scraperStats: {
-      recentTotal: attrs['scraper-stats']['recent-total'],
-      successCount: attrs['scraper-stats']['success-count'],
-      failedCount: attrs['scraper-stats']['failed-count'],
-    },
   }
 }

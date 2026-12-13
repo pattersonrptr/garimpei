@@ -32,13 +32,6 @@ export const ENDPOINTS = {
     latestByProduct: (productId: string) =>
       `${BASE}/price-histories/product/${productId}/latest`,
   },
-  searchConfigs: {
-    list: `${BASE}/search-configs/`,
-    byId: (id: string) => `${BASE}/search-configs/${id}`,
-    trigger: (id: string) => `${BASE}/search-configs/${id}/trigger`,
-    executionStatus: (id: string) =>
-      `${BASE}/search-configs/${id}/execution-status`,
-  },
   sourceWebsites: {
     list: `${BASE}/source-websites/`,
     byId: (id: string) => `${BASE}/source-websites/${id}`,

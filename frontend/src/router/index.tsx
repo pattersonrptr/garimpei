@@ -16,7 +16,6 @@ import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProductDetailPage } from '@/pages/ProductDetailPage'
 import { ProductsPage } from '@/pages/ProductsPage'
-import { SearchConfigsPage } from '@/pages/SearchConfigsPage'
 import { SourceWebsitesPage } from '@/pages/SourceWebsitesPage'
 import { UsersPage } from '@/pages/UsersPage'
 import { safeNextPath, withNext } from '@/lib/nextPath'
@@ -87,7 +86,6 @@ export function AppRouter() {
         <Route path="/admin" element={<AdminDashboardPage />} />
         <Route path="/admin/catalog" element={<CatalogPage />} />
         <Route path="/admin/users" element={<UsersPage />} />
-        <Route path="/admin/search-configs" element={<SearchConfigsPage />} />
         <Route path="/admin/source-websites" element={<SourceWebsitesPage />} />
 
         {/* Collected offers: fix or remove what a collector got wrong */}
@@ -99,7 +97,6 @@ export function AppRouter() {
         <Route path="/plans" element={<Navigate to={ADMIN_HOME} replace />} />
         <Route path="/dashboard" element={<Navigate to={ADMIN_HOME} replace />} />
         <Route path="/users" element={<Navigate to="/admin/users" replace />} />
-        <Route path="/search-configs" element={<Navigate to="/admin/search-configs" replace />} />
         <Route path="/source-websites" element={<Navigate to="/admin/source-websites" replace />} />
       </Route>
 

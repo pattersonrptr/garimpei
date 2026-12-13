@@ -2,7 +2,6 @@ import {
   test,
   expect,
   cleanupTestWebsites,
-  cleanupTestConfigs,
 } from './fixtures'
 
 test('a mistyped address shows a "page not found" page', async ({ page }) => {
@@ -90,13 +89,13 @@ test.describe('Admin pages', () => {
     authenticatedPage: page,
   }) => {
     const menu = page.locator('.MuiDrawer-root').first()
-    await expect(menu.locator('.MuiListItemButton-root')).toHaveCount(6)
+    await expect(menu.locator('.MuiListItemButton-root')).toHaveCount(5)
     await page.getByRole('button', { name: /toggle|menu|sidebar/i }).first().click()
     await expect(menu.locator('.MuiListItemButton-root').first()).toHaveText('Catalog')
-    for (const name of ['Catalog', 'Admin Dashboard', 'Listings', 'Users', 'Search Configs', 'Stores']) {
+    for (const name of ['Catalog', 'Admin Dashboard', 'Listings', 'Users', 'Stores']) {
       await expect(menu.getByText(name, { exact: true })).toBeVisible()
     }
-    for (const gone of ['My Alerts', 'Plans', 'Dashboard']) {
+    for (const gone of ['My Alerts', 'Plans', 'Dashboard', 'Search Configs']) {
       await expect(menu.getByText(gone, { exact: true })).toHaveCount(0)
     }
     await page.screenshot({ path: 'test-results/admin-menu.png' })
@@ -124,19 +123,6 @@ test.describe('Admin pages', () => {
       page.getByRole('button', { name: /add website/i }),
     ).toBeVisible()
     await expect(page.getByRole('columnheader', { name: /name/i })).toBeVisible()
-  })
-
-  test('search configs page loads for admin', async ({
-    authenticatedPage: page,
-  }) => {
-    await page.goto('/admin/search-configs')
-    await expect(page.getByText('Search Configurations')).toBeVisible()
-    await expect(
-      page.getByRole('button', { name: /add config/i }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('columnheader', { name: /search term/i }),
-    ).toBeVisible()
   })
 })
 
@@ -248,124 +234,6 @@ test.describe('Source Websites CRUD', () => {
 
     // Should show validation warning
     await expect(page.getByText(/name and base url are required/i)).toBeVisible({
-      timeout: 5000,
-    })
-  })
-})
-
-// ===========================================================================
-// Search Configs — CRUD
-// ===========================================================================
-
-test.describe('Search Configs CRUD', () => {
-  test.beforeAll(async () => {
-    // Clean our own configs + any leftover from alert tests
-    await cleanupTestConfigs('e2e-')
-    await cleanupTestConfigs('ea-')
-    await cleanupTestConfigs('ee-')
-    await cleanupTestConfigs('ed-')
-    await cleanupTestConfigs('ep-')
-  })
-
-  test.afterAll(async () => {
-    await cleanupTestConfigs('e2e-')
-  })
-
-  test.afterEach(async () => {
-    await cleanupTestConfigs('e2e-')
-  })
-
-  test.beforeEach(async ({ authenticatedPage: page }) => {
-    await page.goto('/admin/search-configs')
-    await expect(page.getByText('Search Configurations')).toBeVisible()
-  })
-
-  test('creates a new search config', async ({ authenticatedPage: page }) => {
-    const term = `e2e-sc-${Date.now()}`
-
-    await page.getByRole('button', { name: /add config/i }).click()
-    await expect(page.getByText('New Search Configuration')).toBeVisible()
-
-    await page.getByRole('textbox', { name: 'Search Term' }).fill(term)
-
-    await page.getByRole('button', { name: 'Create' }).click()
-
-    await expect(page.getByText(/search config created/i)).toBeVisible({
-      timeout: 5000,
-    })
-  })
-
-  test('edits a search config', async ({ authenticatedPage: page }) => {
-    // Create first
-    const term = `e2e-esc-${Date.now()}`
-    await page.getByRole('button', { name: /add config/i }).click()
-    await page.getByRole('textbox', { name: 'Search Term' }).fill(term)
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page.getByText(/search config created/i)).toBeVisible({
-      timeout: 5000,
-    })
-
-    // Wait for grid to reload and show the new config
-    await expect(page.getByRole('gridcell', { name: term })).toBeVisible({
-      timeout: 10_000,
-    })
-
-    // Edit it
-    const row = page.getByRole('row').filter({ hasText: term })
-    await row.getByRole('button', { name: /edit/i }).click()
-
-    await expect(page.getByText(/Edit Config/)).toBeVisible()
-
-    // Change frequency
-    const freqField = page.getByRole('spinbutton', { name: 'Frequency (days)' })
-    await freqField.clear()
-    await freqField.fill('7')
-
-    await page.getByRole('button', { name: /save/i }).click()
-
-    await expect(page.getByText(/search config updated/i)).toBeVisible({
-      timeout: 5000,
-    })
-  })
-
-  test('deletes a search config', async ({ authenticatedPage: page }) => {
-    // Create via UI and wait for snackbar only
-    const term = `e2e-dsc-${Date.now()}`
-    await page.getByRole('button', { name: /add config/i }).click()
-    await page.getByRole('textbox', { name: 'Search Term' }).fill(term)
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page.getByText(/search config created/i)).toBeVisible({
-      timeout: 5000,
-    })
-
-    // Wait for grid to reload and find the row (may need to wait for re-render)
-    await expect(page.getByRole('gridcell', { name: term })).toBeVisible({
-      timeout: 10_000,
-    })
-
-    // Delete it
-    const row = page.getByRole('row').filter({ hasText: term })
-    await row.getByRole('button', { name: /delete/i }).click()
-
-    await expect(page.getByText('Delete Search Config')).toBeVisible()
-    await page.getByRole('button', { name: /delete/i }).click()
-
-    await expect(page.getByText(/search config deleted/i)).toBeVisible({
-      timeout: 5000,
-    })
-  })
-
-  test('validates required fields on create', async ({
-    authenticatedPage: page,
-  }) => {
-    await page.getByRole('button', { name: /add config/i }).click()
-    await expect(page.getByText('New Search Configuration')).toBeVisible()
-
-    // Try to create without filling search term
-    await page.getByRole('button', { name: 'Create' }).click()
-
-    // Should show validation warning
-    await expect(page.getByText(/search term is required/i)).toBeVisible({
       timeout: 5000,
     })
   })
