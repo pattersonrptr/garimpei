@@ -31,6 +31,7 @@ from src.app.catalog.ports import (
     BookEditionsGateway,
     BookMetadataGateway,
     CatalogIsbns,
+    FinishedLookups,
     PriceHistoryRepositoryInterface,
     PriceLookups,
     ProductRepositoryInterface,
@@ -52,6 +53,10 @@ def products(db: Session) -> ProductRepositoryInterface:
 
 def price_histories(db: Session) -> PriceHistoryRepositoryInterface:
     return PriceHistoryRepository(db)
+
+
+def finished_lookups(db: Session) -> FinishedLookups:
+    return BookCatalogRepository(db)
 
 
 def book_catalog(db: Session) -> BookCatalogReader:

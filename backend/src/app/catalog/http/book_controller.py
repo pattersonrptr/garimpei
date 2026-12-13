@@ -9,11 +9,11 @@ import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from src.app.accounts.entities import User as UserEntity
-from src.app.accounts.http.auth import get_current_active_user
+from src.app.accounts.http.auth import get_current_active_user, get_current_staff_user
 from src.app.catalog import wiring
 from src.app.catalog.book_additions import (
     PER_USER_DAILY,
@@ -43,6 +43,7 @@ from src.app.catalog.ports import (
     BookEditionsGateway,
     BookMetadataGateway,
     BookMetadataUnavailableError,
+    FinishedLookups,
     PriceLookups,
 )
 from src.app.catalog.use_cases import (
@@ -53,6 +54,7 @@ from src.app.catalog.use_cases import (
     GetDailyLowsUseCase,
     JudgeBookPricesUseCase,
     ListBooksUseCase,
+    RecordLookupFinishedUseCase,
     SearchBooksUseCase,
 )
 from src.app.infrastructure.database_config import get_db
@@ -61,6 +63,10 @@ from src.common.jsonapi import JsonApiError, JsonApiErrorResponse
 router = APIRouter(tags=["books (public)"], prefix="/books")
 
 JSONAPI = "application/vnd.api+json"
+
+
+def get_finished_lookups(db=Depends(get_db)) -> FinishedLookups:
+    return wiring.finished_lookups(db)
 
 
 def get_book_catalog(db=Depends(get_db)) -> BookCatalogReader:
@@ -138,6 +144,7 @@ def _detail(book: BookDetail, verdicts: list[PriceVerdict]) -> dict:
     resource["attributes"]["offers"] = [_offer(o) for o in book.offers]
     resource["attributes"]["verdicts"] = [_verdict(v) for v in verdicts]
     resource["attributes"]["added_at"] = _iso(book.added_at)
+    resource["attributes"]["looked_up_at"] = _iso(book.looked_up_at)
     return resource
 
 
@@ -390,6 +397,25 @@ def get_book(isbn: str, books: BookCatalogReader = Depends(get_book_catalog)):
         return _not_found(f"No book with ISBN {isbn}")
     verdicts = JudgeBookPricesUseCase(books).execute(book)
     return JSONResponse(content={"data": _detail(book, verdicts)}, media_type=JSONAPI)
+
+
+@router.post("/{isbn}/lookup-finished", status_code=204)
+def lookup_finished(
+    isbn: str,
+    lookups: FinishedLookups = Depends(get_finished_lookups),
+    current_user: UserEntity = Depends(get_current_staff_user),
+):
+    """The collectors finished asking the stores for a book a user added, so
+    the book page stops saying "still searching" (6h-3). Requires staff access
+    (collectors).
+
+    Returns 204, or 404 for an unknown book or an invalid ISBN.
+    """
+    try:
+        RecordLookupFinishedUseCase(lookups).execute(isbn)
+    except (InvalidIsbnError, BookNotFoundError):
+        return _not_found(f"No book with ISBN {isbn}")
+    return Response(status_code=204)
 
 
 @router.get("/{isbn}/price-history")

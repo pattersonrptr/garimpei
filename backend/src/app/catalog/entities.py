@@ -225,6 +225,7 @@ class BookDetail:
     attributes: dict = field(default_factory=dict)
     offers: tuple[PublicOffer, ...] = ()
     added_at: datetime | None = None  # when the book joined the catalog
+    looked_up_at: datetime | None = None  # when the stores were asked for it (6h-3)
 
     def lowest(self, condition: ProductCondition) -> float | None:
         """The cheapest offer in stock in this condition (rule: out-of-stock

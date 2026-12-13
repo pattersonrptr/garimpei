@@ -148,6 +148,8 @@ class CanonicalProduct(Base):
         comment="Title and authors, lowercase and without accents",
     )
     created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
+    # When the collectors finished asking the stores for a book a user added (6h-3).
+    looked_up_at = Column(DateTime, nullable=True)
     updated_at = Column(
         DateTime,
         default=lambda: datetime.now(UTC),

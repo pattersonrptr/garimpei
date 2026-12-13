@@ -26,6 +26,7 @@ from src.app.catalog.ports import (
     BookMetadataUnavailableError,
     CanonicalProductRepositoryInterface,
     CollectionQueueRepositoryInterface,
+    FinishedLookups,
     PriceHistoryRepositoryInterface,
     ProductRepositoryInterface,
 )
@@ -572,6 +573,27 @@ class ListBooksUseCase:
         limit = max(1, min(limit, MAX_PAGE_SIZE))
         books, total = self.books.search("", limit, max(0, offset))
         return BookSearchResult(books, total)
+
+
+class RecordLookupFinishedUseCase:
+    """The collectors finished asking the stores for a book (6h-3)."""
+
+    def __init__(
+        self,
+        lookups: FinishedLookups,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ):
+        self.lookups = lookups
+        self.clock = clock
+
+    def execute(self, isbn: str) -> None:
+        """
+        Raises:
+            InvalidIsbnError: not a valid ISBN
+            BookNotFoundError: the catalog has no such book
+        """
+        if not self.lookups.mark_looked_up(normalize_isbn(isbn), self.clock()):
+            raise BookNotFoundError(isbn)
 
 
 class GetBookUseCase:
