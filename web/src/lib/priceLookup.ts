@@ -5,6 +5,7 @@
  * The site only knows when the book joined the catalog: the lookup takes
  * about a minute, but can wait behind the daily collection for up to two
  * hours, so "still searching" lasts three hours before the page gives up.
+ * Once the collectors say the lookup ended (6h-3), the page stops waiting.
  */
 import type { Offer } from "@/lib/types";
 
@@ -22,10 +23,10 @@ function parseUtc(iso: string): Date {
 }
 
 export function lookupNotice(
-  book: { offers: Offer[]; addedAt?: string | null },
+  book: { offers: Offer[]; addedAt?: string | null; lookedUpAt?: string | null },
   now: Date = new Date(),
 ): LookupNotice | null {
-  if (book.offers.length > 0 || !book.addedAt) return null;
+  if (book.offers.length > 0 || book.lookedUpAt || !book.addedAt) return null;
   const seconds = (now.getTime() - parseUtc(book.addedAt).getTime()) / 1000;
   if (seconds < SEARCHING_SECONDS) {
     return { message: "Buscando preços nas lojas…", refresh: true };
