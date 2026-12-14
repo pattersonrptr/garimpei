@@ -101,6 +101,7 @@ export async function getBook(isbn: string, fresh = false): Promise<BookDetail |
     offers: ((attributes.offers as Json[]) ?? []).map(toOffer),
     verdicts: ((attributes.verdicts as Json[]) ?? []).map(toVerdict),
     addedAt: (attributes.added_at as string | null) ?? null,
+    lookedUpAt: (attributes.looked_up_at as string | null) ?? null,
   };
 }
 
