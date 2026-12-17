@@ -13,8 +13,8 @@ packages = [{include = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.11"
-fastapi = ">=0.120.4,<0.166.0"
-uvicorn = ">=0.38,<0.56"
+fastapi = ">=0.120.4,<0.169.0"
+uvicorn = ">=0.38,<0.57"
 sqlalchemy = "^2.0.44"
 alembic = "^1.17.1"
 psycopg = { version = "^3.2", extras = ["binary"] }
