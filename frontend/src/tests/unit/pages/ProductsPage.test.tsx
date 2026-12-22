@@ -11,19 +11,13 @@ import { SnackbarProvider } from 'notistack'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { ProductsPage } from '@/pages/ProductsPage'
-import { getPriceAlertsByUser } from '@/services/priceAlertService'
 import { deleteProduct, getProducts } from '@/services/productService'
-import type { PriceAlert } from '@/types/priceAlert'
 import type { Product } from '@/types/product'
 
 vi.mock('@/services/productService', () => ({
   getProducts: vi.fn(),
   deleteProduct: vi.fn(),
   updateProduct: vi.fn(),
-}))
-
-vi.mock('@/services/priceAlertService', () => ({
-  getPriceAlertsByUser: vi.fn(),
 }))
 
 vi.mock('@/context/AuthContext', () => ({
@@ -44,17 +38,6 @@ function listing(id: string, title: string, currentPrice: number): Product {
 
 const LISTINGS = [listing('1', 'Dom Casmurro', 30), listing('2', 'O Hobbit', 40)]
 
-/** One of the admin's alerts that matches "Dom Casmurro" under its max price. */
-const MATCHING_ALERT: PriceAlert = {
-  id: '99',
-  searchTerm: 'dom casmurro',
-  maxPrice: 50,
-  isActive: true,
-  frequencyMinutes: 60,
-  userId: 7,
-  sourceWebsiteIds: [1],
-}
-
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -71,7 +54,6 @@ async function rowOf(title: string): Promise<HTMLElement> {
 
 beforeEach(() => {
   vi.mocked(getProducts).mockResolvedValue({ items: LISTINGS, total: LISTINGS.length })
-  vi.mocked(getPriceAlertsByUser).mockResolvedValue([MATCHING_ALERT])
   vi.mocked(deleteProduct).mockResolvedValue(undefined)
 })
 
@@ -146,12 +128,5 @@ describe('ProductsPage — no keyword-alert opportunities', () => {
     await screen.findByText('Dom Casmurro')
 
     expect(screen.queryByRole('checkbox', { name: 'Opportunities only' })).not.toBeInTheDocument()
-  })
-
-  it("does not fetch the admin's price alerts", async () => {
-    renderPage()
-    await screen.findByText('Dom Casmurro')
-
-    expect(getPriceAlertsByUser).not.toHaveBeenCalled()
   })
 })
