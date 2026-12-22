@@ -62,6 +62,7 @@ trabalho e de outros projetos pessoais. O ritmo da tabela reflete isso.
 | 12/nov/2026 | Testes primeiro: a IA escreve os testes, eu reviso, e só depois vem o código (seção 4) |
 | 1/dez/2026 | Decidi que o Garimpei é só de livros. Começou a Fase 6: o usuário busca um livro por ISBN ou título, o livro entra na coleta diária e os coletores procuram por ISBN |
 | 13/dez/2026 | Aposentei as buscas por palavra-chave: telas, API, coletores, dados e tabelas saíram, em oito PRs pequenos. Hoje todo alerta é de um livro |
+| 13/dez/2026 | Ajustes na busca, em cinco PRs: os livros de um autor vêm antes dos livros sobre ele, um botão claro leva a todos os livros e edições, e os coletores avisam quando terminaram de procurar, então a página para de dizer "Ainda buscando" e mostra o "Me avise" na hora |
 
 ## 3. Quem faz o quê
 

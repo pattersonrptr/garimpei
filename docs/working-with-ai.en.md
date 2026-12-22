@@ -61,6 +61,7 @@ personal projects. The pace in the table reflects that.
 | Nov 12, 2026 | Tests first: the AI writes the tests, I review them, and only then comes the code (section 4) |
 | Dec 1, 2026 | I decided Garimpei is books only. Phase 6 began: a user searches for a book by ISBN or title, the book joins the daily collection, and the collectors look it up by ISBN |
 | Dec 13, 2026 | I retired keyword search: screens, API, collectors, data and tables went, in eight small PRs. Every alert is now on a book |
+| Dec 13, 2026 | Search follow-ups, in five PRs: an author's own books come before books about them, a clear button leads to every book and edition, and the collectors say when they finished looking, so the page stops saying "still searching" and shows "notify me" right away |
 
 ## 3. Who does what
 
