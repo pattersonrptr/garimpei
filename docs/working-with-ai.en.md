@@ -23,12 +23,13 @@ good or whether it is worth waiting. Garimpei puts new and used offers side by
 side, keeps the price history, says whether the price is "good", "normal" or
 "high right now", and sends an e-mail when the price reaches the value I want.
 
-**Why books first:** the ISBN makes it almost trivial to know that two listings
+**Why books only:** the ISBN makes it almost trivial to know that two listings
 in different stores are the same product, and that is the hardest part of a
 comparator. A wrong match is worse than none. Books also have free metadata
-(BrasilAPI) and a strong used market (Estante Virtual, OLX, Enjoei). The data
-model was generic from day one (product, identifier, offer) so other
-categories can come later.
+(BrasilAPI, Open Library) and a strong used market (Estante Virtual). I started
+with books as the first category, but on Dec 1, 2026 I decided Garimpei stays
+with books only. The data model is still generic (product, identifier, offer),
+but no other category is planned.
 
 **It is also a study project:** I chose FastAPI and Clean Architecture to
 consolidate both, and moving to the cloud will be my way to learn AWS.
@@ -57,6 +58,10 @@ personal projects. The pace in the table reflects that.
 | Apr 2026 | I merged the back end and the front end, which were separate repositories, into this monorepo |
 | Oct 2026 | I started using Claude Code (first commit it co-signed: Oct 24) |
 | Nov 2026 | Change of direction: from a "keyword deal monitor" to a price comparator. Planned on Nov 9 and delivered in small slices, one per PR, during the month |
+| Nov 12, 2026 | Tests first: the AI writes the tests, I review them, and only then comes the code (section 4) |
+| Dec 1, 2026 | I decided Garimpei is books only. Phase 6 began: a user searches for a book by ISBN or title, the book joins the daily collection, and the collectors look it up by ISBN |
+| Dec 13, 2026 | I retired keyword search: screens, API, collectors, data and tables went, in eight small PRs. Every alert is now on a book |
+| Dec 13, 2026 | Search follow-ups, in five PRs: an author's own books come before books about them, a clear button leads to every book and edition, and the collectors say when they finished looking, so the page stops saying "still searching" and shows "notify me" right away |
 
 ## 3. Who does what
 
@@ -74,6 +79,7 @@ personal projects. The pace in the table reflects that.
 - suggests paths and points out what it thinks is wrong, including in what I
   asked for;
 - implements in small slices, one PR per slice;
+- writes the tests before the code and stops for my review;
 - runs the tests, brings up the local environment, takes mobile and desktop
   screenshots;
 - merges on its own once CI is green, with the evidence in the PR.
@@ -113,10 +119,11 @@ repositories, modules named after the domain), but they came from Clean
 Architecture, which shares those ideas, not from studying DDD. I have not read
 about DDD yet; it is on my list.
 
-Since Nov 2026 the back end is being reorganized by domain (`catalog`,
-`alerts`), the so-called *screaming architecture*: the folders say what the
-system does, not which framework it uses. The move happens in small steps, one
-module per PR, without stopping the rest of the work.
+In Nov 2026 the back end was reorganized by domain (`accounts`, `alerts`,
+`billing`, `catalog`, `stores`, `admin`), the so-called *screaming
+architecture*: the folders say what the system does, not which framework it
+uses. The move happened in small steps, one module per PR, without stopping the
+rest of the work, and ended on Nov 30.
 
 **Tools:** FastAPI, SQLAlchemy and Alembic with PostgreSQL in the back end;
 Celery with Redis in the collectors; Next.js for the public site; React with
@@ -132,15 +139,21 @@ A real example: Phase 5, which moved the user area to the new site.
    decisions recorded in [`docs/plan/phase-5-user-area.md`](plan/phase-5-user-area.md).
 2. **Small slices, one PR each:** account API (#90), session (#91), alerts
    (#92), account (#93), admin for administrators only (#94), wrap-up (#95).
-3. **Verification before merging:** unit tests, type check, build,
+3. **Tests first.** Since Nov 12, 2026, for a feature or a fix, the AI
+   writes only the tests and stops. I check that they describe the behavior I
+   want; only then does it show them failing, write the code and show them
+   passing, all recorded in the PR. An approved test is never changed to make
+   it pass: if it looks wrong, the AI asks.
+4. **Verification before merging:** unit tests, type check, build,
    end-to-end browser tests against the local environment, and screenshots.
-4. **Merge on green CI.** Since Nov 11, 2026 the AI merges on its own once
+   For back-end changes, the architecture subagent reviews the diff.
+5. **Merge on green CI.** Since Nov 11, 2026 the AI merges on its own once
    every CI check passes; if something is red, it fixes it first. I stopped
    being the bottleneck for green PRs: branch protection on GitHub refuses a
    merge without the checks, even for me. My validation is now using the
    system and pointing out what needs to change, and product and architecture
    decisions are still mine.
-5. **The plan is updated** with every slice, with the new decisions.
+6. **The plan is updated** with every slice, with the new decisions.
 
 When the direction changes midway, the plan changes with it. Phase 5 itself
 started that way: I tested Phase 4's "Me avise" (Warn me) button and landed on
@@ -207,11 +220,14 @@ I decided early that the project would have many tests. Today:
 
 | Part | Tests | Tool |
 |---|---|---|
-| Back end (API) | 884 | pytest |
-| Collectors | 313 | pytest |
-| Public site | 75 | Vitest |
-| Admin panel | 75 | Vitest |
-| End to end (browser) | 32 | Playwright |
+| Back end (API) | 886 | pytest |
+| Collectors | 91 | pytest |
+| Public site | 107 | Vitest |
+| Admin panel | 154 | Vitest |
+| End to end (browser) | 41 | Playwright |
+
+The collectors had 313 tests; they dropped to 91 because the keyword
+collectors went, with their tests (Dec 2026).
 
 - **CI:** on every PR, GitHub Actions runs lint, type checks, tests and build
   for each part. A merge happens only when everything is green.
@@ -248,12 +264,14 @@ The AI makes mistakes. What matters is having barriers that catch them before
 | The `docker-compose.override.yml` example uses the `!override` tag, which is not plain YAML | pre-commit (`check-yaml`) | The file is left out of that check; `docker compose config` validates it (#105) |
 | The media script picked a book with no cover and a new copy at R$ 750 on its own | Looking at the screenshots before publishing | The book in the screenshots is now fixed and configurable (#110) |
 | The alert e-mail still had the old app's look (blue, "R$ 17.46", `estante_virtual`) | Looking at the e-mail screenshot for the README | E-mail with Garimpei's identity (#111) |
+| When deleting a file, it forgot to take it off the list of files CI checks with mypy | CI went red | File taken off the list before the merge (#340) |
+| A data migration meant to be tried first on a copy of the database ran straight on the development database: the copy's address came out empty and Alembic used the default | The AI itself, comparing the numbers before and after | I had allowed running it there and there was a dump, so nothing was lost; since then the test refuses to run unless the address is the copy's (#342) |
 
 ### Caught by me
 
 | The mistake | How I noticed | What changed |
 |---|---|---|
-| The AI framed the product as "for readers" | Reading the texts and the plan | Recorded rule: a general comparator; books are only the first category |
+| The AI framed the product as "for readers" | Reading the texts and the plan | Recorded rule: a general comparator; books are only the first category. On Dec 1, 2026 I changed my own mind: books only |
 | "Me avise" led to the old app, with a different look and different logic | Using the system as a user | It became Phase 5: the whole user area on the new site |
 | The admin panel still showed "Meus alertas" and "Planos" (Plans), user screens | Browsing the panel | Those screens left the admin (#98) |
 
@@ -290,6 +308,7 @@ applies only to the AI: the protections on GitHub apply to everyone.
 | CI (GitHub Actions) | Lint, types, tests and build for each part, on every PR | Full browser flows (E2E does not run there yet) |
 | E2E tests | Real user flows, from the click to the e-mail | They run only locally, when someone runs them |
 | Skill [`e2e-local`](../.claude/skills/e2e-local/SKILL.md) | The end-to-end check as a recipe: what to rebuild, waiting for the services, running Playwright, taking screenshots | It runs only when called |
+| Skill [`refactor-slice-pr`](../.claude/skills/refactor-slice-pr/SKILL.md) | One slice end to end: a script keeps the failing and passing test output, compares mypy with `main`, waits for CI and merges only when everything is green | It runs only when called |
 | Skill [`dependabot-triage`](../.claude/skills/dependabot-triage/SKILL.md) | Triage of the Dependabot PRs: a script gathers the CI results and errors, and the skill decides between merging, fixing, or closing with an ignore rule | It runs only when called |
 | Subagent [`architecture-reviewer`](../.claude/agents/architecture-reviewer.md) | Violations of my architecture rules in a diff (dependency rule, ports, pure entities) | Bugs and style; it is a second opinion, not a lock |
 | My validation | Whether it makes sense for the product; what no test measures | It depends on me reviewing carefully |

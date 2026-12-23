@@ -23,12 +23,14 @@ vale esperar. O Garimpei junta as ofertas novas e usadas lado a lado, guarda o
 histórico, diz se o preço está "bom", "normal" ou "caro agora" e avisa por
 e-mail quando o preço chega no valor que eu quero.
 
-**Por que livros primeiro:** o ISBN torna quase trivial saber que dois anúncios
+**Por que só livros:** o ISBN torna quase trivial saber que dois anúncios
 de lojas diferentes são o mesmo produto, e essa é a parte mais difícil de um
 comparador. Um casamento errado é pior do que nenhum. Os livros também têm
-metadados gratuitos (BrasilAPI) e um mercado de usados forte (Estante Virtual,
-OLX, Enjoei). O modelo de dados já nasceu genérico (produto, identificador,
-oferta) para outras categorias entrarem depois.
+metadados gratuitos (BrasilAPI, Open Library) e um mercado de usados forte
+(Estante Virtual). Comecei pensando em livros como a primeira categoria, mas em
+1/dez/2026 decidi que o Garimpei fica só com livros. O modelo de dados continua
+genérico (produto, identificador, oferta), só que não há outra categoria nos
+planos.
 
 **Também é um projeto de estudo:** escolhi FastAPI e Arquitetura Limpa para
 fixar esses dois conhecimentos, e a ida para a nuvem vai ser o meu caminho para
@@ -57,6 +59,10 @@ trabalho e de outros projetos pessoais. O ritmo da tabela reflete isso.
 | abr/2026 | Juntei o back-end e o front-end, que eram repositórios separados, neste monorepo |
 | out/2026 | Passei a usar o Claude Code (primeiro commit assinado por ele: 24/out) |
 | nov/2026 | Mudança de rumo: de "monitor de oportunidades por palavra-chave" para comparador de preços. Planejada em 9/nov e entregue em fatias pequenas, uma por PR, ao longo do mês |
+| 12/nov/2026 | Testes primeiro: a IA escreve os testes, eu reviso, e só depois vem o código (seção 4) |
+| 1/dez/2026 | Decidi que o Garimpei é só de livros. Começou a Fase 6: o usuário busca um livro por ISBN ou título, o livro entra na coleta diária e os coletores procuram por ISBN |
+| 13/dez/2026 | Aposentei as buscas por palavra-chave: telas, API, coletores, dados e tabelas saíram, em oito PRs pequenos. Hoje todo alerta é de um livro |
+| 13/dez/2026 | Ajustes na busca, em cinco PRs: os livros de um autor vêm antes dos livros sobre ele, um botão claro leva a todos os livros e edições, e os coletores avisam quando terminaram de procurar, então a página para de dizer "Ainda buscando" e mostra o "Me avise" na hora |
 
 ## 3. Quem faz o quê
 
@@ -74,6 +80,7 @@ trabalho e de outros projetos pessoais. O ritmo da tabela reflete isso.
 - sugere caminhos e aponta o que acha que está errado, inclusive no que eu
   pedi;
 - implementa em fatias pequenas, um PR por fatia;
+- escreve os testes antes do código e para, esperando a minha revisão;
 - roda os testes, sobe o ambiente local, tira prints de celular e desktop;
 - faz o merge sozinho quando o CI fica verde, com a evidência no PR.
 
@@ -112,10 +119,11 @@ repositórios, módulos com nomes do domínio), mas eles vieram da Arquitetura
 Limpa, que compartilha essas ideias, e não de um estudo de DDD. Ainda não li
 sobre DDD; está na minha lista.
 
-Desde nov/2026 o back-end está sendo reorganizado por domínio (`catalog`,
-`alerts`), a chamada *screaming architecture*: as pastas dizem o que o sistema
-faz, não qual framework ele usa. A mudança vai em passos pequenos, um módulo por
-PR, sem parar o resto do trabalho.
+Em nov/2026 o back-end foi reorganizado por domínio (`accounts`, `alerts`,
+`billing`, `catalog`, `stores`, `admin`), a chamada *screaming architecture*: as
+pastas dizem o que o sistema faz, não qual framework ele usa. A mudança foi em
+passos pequenos, um módulo por PR, sem parar o resto do trabalho, e terminou em
+30/nov.
 
 **Ferramentas:** FastAPI, SQLAlchemy e Alembic com PostgreSQL no back-end;
 Celery com Redis nos coletores; Next.js no site público; React com Vite no
@@ -132,15 +140,21 @@ Exemplo real: a Fase 5, que moveu a área do usuário para o site novo.
 2. **Fatias pequenas, um PR por fatia:** API da conta (#90), sessão (#91),
    alertas (#92), conta (#93), admin só para administradores (#94), fechamento
    (#95).
-3. **Verificação antes do merge:** testes unitários, typecheck, build,
-   testes ponta a ponta no navegador contra o ambiente local e prints.
-4. **Merge com o CI verde.** Desde 11/nov/2026 a IA faz o merge sozinha
+3. **Testes primeiro.** Desde 12/nov/2026, numa funcionalidade ou correção,
+   a IA escreve só os testes e para. Eu reviso se eles descrevem o
+   comportamento que eu quero; só então ela mostra os testes falhando, escreve
+   o código e mostra os testes passando, tudo registrado no PR. Teste aprovado
+   não muda para passar: se ele parece errado, a IA pergunta.
+4. **Verificação antes do merge:** testes unitários, typecheck, build,
+   testes ponta a ponta no navegador contra o ambiente local e prints. Em
+   mudança de back-end, o subagente de arquitetura revisa o diff.
+5. **Merge com o CI verde.** Desde 11/nov/2026 a IA faz o merge sozinha
    quando todos os checks do CI passam; se algo fica vermelho, ela corrige
    antes. Eu deixei de ser o gargalo dos PRs verdes: a proteção da `main` no
    GitHub recusa o merge sem os checks, até para mim. Minha validação passou a
    ser usar o sistema e apontar o que precisa mudar, e as decisões de produto
    e arquitetura continuam comigo.
-5. **O plano é atualizado** a cada fatia, com as decisões novas.
+6. **O plano é atualizado** a cada fatia, com as decisões novas.
 
 Quando o rumo muda no meio do caminho, o plano muda junto. A própria Fase 5
 nasceu assim: testei o botão "Me avise" da Fase 4 e caí numa interface antiga,
@@ -205,11 +219,14 @@ Decidi cedo que o projeto teria muitos testes. Hoje:
 
 | Parte | Testes | Ferramenta |
 |---|---|---|
-| Back-end (API) | 884 | pytest |
-| Coletores | 313 | pytest |
-| Site público | 75 | Vitest |
-| Painel admin | 75 | Vitest |
-| Ponta a ponta (navegador) | 32 | Playwright |
+| Back-end (API) | 886 | pytest |
+| Coletores | 91 | pytest |
+| Site público | 107 | Vitest |
+| Painel admin | 154 | Vitest |
+| Ponta a ponta (navegador) | 41 | Playwright |
+
+Os coletores tinham 313 testes; caíram para 91 porque os coletores por
+palavra-chave saíram junto com os testes deles (dez/2026).
 
 - **CI:** a cada PR, o GitHub Actions roda lint, checagem de tipos, testes e
   build de cada parte. O merge só acontece com tudo verde.
@@ -245,12 +262,14 @@ A IA erra. O que importa é ter barreiras que peguem o erro antes da `main`.
 | O exemplo do `docker-compose.override.yml` usa a tag `!override`, que não é YAML comum | O pre-commit (`check-yaml`) | O arquivo ficou fora dessa checagem; quem valida é o `docker compose config` (#105) |
 | O script de mídia escolheu sozinho um livro sem capa e com o novo a R$ 750 | Olhando os prints antes de publicar | O livro dos prints passou a ser fixo, configurável (#110) |
 | O e-mail de alerta ainda tinha a cara do app antigo (azul, "R$ 17.46", `estante_virtual`) | Olhando o print do e-mail para o README | E-mail com a identidade do Garimpei (#111) |
+| Ao apagar um arquivo, esqueceu de tirá-lo da lista de arquivos que o CI checa com o mypy | O CI ficou vermelho | Arquivo tirado da lista antes do merge (#340) |
+| Uma migração de dados que devia ser testada antes numa cópia do banco rodou direto no banco de desenvolvimento: o endereço da cópia saiu vazio e o Alembic usou o padrão | A própria IA, ao comparar os números antes e depois | Eu tinha autorizado rodar ali e havia um dump, então nada se perdeu; desde então o teste recusa rodar se o endereço não é o da cópia (#342) |
 
 ### Erros que eu peguei
 
 | O erro | Como eu percebi | O que mudou |
 |---|---|---|
-| A IA enquadrou o produto como "para leitores" | Lendo os textos e o plano | Regra registrada: comparador geral, livros são só a primeira categoria |
+| A IA enquadrou o produto como "para leitores" | Lendo os textos e o plano | Regra registrada: comparador geral, livros são só a primeira categoria. Em 1/dez/2026 eu mesmo mudei de ideia: só livros |
 | O "Me avise" levava para o app antigo, com outra cara e outra lógica | Usando o sistema como usuário | Virou a Fase 5: toda a área do usuário no site novo |
 | O painel de admin ainda mostrava "Meus alertas" e "Planos", telas de usuário | Navegando pelo painel | As telas saíram do admin (#98) |
 
@@ -287,6 +306,7 @@ proteções no GitHub valem para qualquer pessoa.
 | CI (GitHub Actions) | Lint, tipos, testes e build de cada parte, a cada PR | Fluxos completos no navegador (ainda não roda o E2E) |
 | Testes E2E | Fluxos reais de usuário, do clique ao e-mail | Só rodam localmente, quando alguém os roda |
 | Skill [`e2e-local`](../.claude/skills/e2e-local/SKILL.md) | O teste ponta a ponta como receita: o que reconstruir, esperar os serviços, rodar o Playwright, tirar prints | Só roda quando é chamada |
+| Skill [`refactor-slice-pr`](../.claude/skills/refactor-slice-pr/SKILL.md) | Uma fatia de ponta a ponta: um script guarda a saída dos testes falhando e passando, compara o mypy com a `main`, espera o CI e só faz o merge com tudo verde | Só roda quando é chamada |
 | Skill [`dependabot-triage`](../.claude/skills/dependabot-triage/SKILL.md) | A triagem dos PRs do Dependabot: um script junta o CI e os erros, e a skill decide entre merge, correção ou fechar com regra de ignore | Só roda quando é chamada |
 | Subagente [`architecture-reviewer`](../.claude/agents/architecture-reviewer.md) | Violações das minhas regras de arquitetura num diff (regra da dependência, portas, entidades puras) | Bugs e estilo; é uma segunda opinião, não uma trava |
 | Minha validação | Se faz sentido para o produto; o que nenhum teste mede | Depende de eu revisar com atenção |
