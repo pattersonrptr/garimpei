@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   amazonSearchUrl,
   bookPath,
+  estanteVirtualSearchUrl,
   formatPrice,
   isbnFromSegment,
   savingsPercent,
@@ -76,5 +77,13 @@ describe("amazonSearchUrl", () => {
   });
   it("adds the associate tag when there is one", () => {
     expect(amazonSearchUrl("9788501012074", "garimpei-20")).toContain("&tag=garimpei-20");
+  });
+});
+
+describe("estanteVirtualSearchUrl", () => {
+  it("searches the store by ISBN, the same search its collector uses", () => {
+    expect(estanteVirtualSearchUrl("9788501012074")).toBe(
+      "https://www.estantevirtual.com.br/busca?q=9788501012074",
+    );
   });
 });
