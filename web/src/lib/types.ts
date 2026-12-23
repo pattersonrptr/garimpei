@@ -45,6 +45,7 @@ export interface BookDetail extends BookSummary {
   verdicts: Verdict[];
   addedAt?: string | null; // when the book joined the catalog (naive UTC)
   lookedUpAt?: string | null; // when the collectors last finished asking the stores (naive UTC)
+  lastCheckedAt?: string | null; // the latest check among its offers: new prices change it
 }
 
 export interface DailyLow {

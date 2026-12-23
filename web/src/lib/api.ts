@@ -102,12 +102,23 @@ export async function getBook(isbn: string, fresh = false): Promise<BookDetail |
     verdicts: ((attributes.verdicts as Json[]) ?? []).map(toVerdict),
     addedAt: (attributes.added_at as string | null) ?? null,
     lookedUpAt: (attributes.looked_up_at as string | null) ?? null,
+    lastCheckedAt: (attributes.last_checked_at as string | null) ?? null,
   };
 }
 
-export async function getDailyLows(isbn: string, days = 90): Promise<DailyLow[]> {
+/**
+ * A book's daily lows for the chart. The book's last check is part of the
+ * URL, so the cached history is replaced as soon as new prices arrive: the
+ * chart is never older than the offers on the same page.
+ */
+export async function getDailyLows(
+  book: Pick<BookDetail, "isbn13" | "lastCheckedAt">,
+): Promise<DailyLow[]> {
+  const checked = book.lastCheckedAt
+    ? `&checked=${encodeURIComponent(book.lastCheckedAt)}`
+    : "";
   const body = await get(
-    `/books/${encodeURIComponent(isbn)}/price-history?days=${days}`,
+    `/books/${encodeURIComponent(book.isbn13)}/price-history?days=90${checked}`,
   );
   return ((body?.data as Json[]) ?? []).map((raw) => ({
     day: raw.day as string,
