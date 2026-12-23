@@ -55,7 +55,7 @@ export default async function BookPage({ params }: Props) {
   const canonical = bookPath(book.isbn13, book.title);
   if (`/livro/${slug}` !== canonical) permanentRedirect(canonical);
 
-  const lows = await getDailyLows(book.isbn13);
+  const lows = await getDailyLows(book);
   const used = offersIn(book.offers, "used");
   const fresh = offersIn(book.offers, "new");
   const verdictOf = (condition: "new" | "used") =>
