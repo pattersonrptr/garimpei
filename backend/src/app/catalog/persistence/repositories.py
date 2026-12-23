@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta, timezone
 from typing import cast
@@ -592,8 +593,11 @@ _BRAZIL = timezone(timedelta(hours=-3))
 class BookCatalogRepository(BookCatalogReader, FinishedLookups):
     """SQLAlchemy read model for the public pages, and when a lookup ended."""
 
-    def __init__(self, db: Session):
+    def __init__(
+        self, db: Session, now: Callable[[], datetime] = lambda: datetime.now(UTC)
+    ):
         self.db = db
+        self.now = now
 
     def search(
         self, term: str, limit: int, offset: int
@@ -714,8 +718,9 @@ class BookCatalogRepository(BookCatalogReader, FinishedLookups):
             )
         return offers
 
-    @staticmethod
-    def _detail(row: CanonicalProductModel, offers: list[PublicOffer]) -> BookDetail:
+    def _detail(
+        self, row: CanonicalProductModel, offers: list[PublicOffer]
+    ) -> BookDetail:
         isbn13 = next(
             i.value for i in row.identifiers if i.kind == IdentifierKind.ISBN13.value
         )
@@ -726,4 +731,5 @@ class BookCatalogRepository(BookCatalogReader, FinishedLookups):
             offers=tuple(offers),
             added_at=_as_utc(row.created_at),
             looked_up_at=_as_utc(cast(datetime | None, row.looked_up_at)),
+            as_of=self.now(),
         )

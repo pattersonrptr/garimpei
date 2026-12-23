@@ -19,12 +19,7 @@ CONDITIONS = (ProductCondition.NEW, ProductCondition.USED)
 
 
 def _lowest(book: BookDetail, condition: ProductCondition) -> OfferPrice | None:
-    offers = [
-        o
-        for o in book.offers
-        if o.condition == condition and o.is_available and o.price is not None
-    ]
-    best = min(offers, key=lambda o: o.price or 0, default=None)
+    best = book.best_offer(condition)
     return (
         OfferPrice(price=best.price, store=best.store) if best and best.price else None
     )

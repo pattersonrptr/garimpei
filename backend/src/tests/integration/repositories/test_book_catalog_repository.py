@@ -23,6 +23,7 @@ from src.app.infrastructure.database_config import Base
 from src.app.stores.persistence.models import Store as StoreModel
 
 EV, VILA = 1, 2
+NOW = datetime(2026, 11, 10, 12, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -95,7 +96,7 @@ def catalog(db):
     # A keyword-alert listing: no book, never public.
     db.add(ProductModel(url="https://olx/x", title="1984 usado", source_website_id=EV))
     db.commit()
-    return BookCatalogRepository(db)
+    return BookCatalogRepository(db, now=lambda: NOW)
 
 
 class TestSearch:
