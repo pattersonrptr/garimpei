@@ -16,6 +16,7 @@ import { alertHref, suggestedAlertPrice } from "@/lib/verdict";
 import {
   amazonSearchUrl,
   bookPath,
+  estanteVirtualSearchUrl,
   formatPrice,
   isbnFromSegment,
   offersIn,
@@ -133,6 +134,14 @@ export default async function BookPage({ params }: Props) {
             rel="nofollow sponsored noopener"
           >
             Ver na Amazon ↗
+          </a>
+          <a
+            className="button secondary"
+            href={estanteVirtualSearchUrl(book.isbn13)}
+            target="_blank"
+            rel="nofollow noopener"
+          >
+            Ver na Estante Virtual ↗
           </a>
         </aside>
 
