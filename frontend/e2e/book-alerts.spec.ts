@@ -6,29 +6,39 @@
  * the price is e-mailed at once (local Mailpit).
  *
  * Runs against the Next.js site (E2E_SITE_URL, default :3000), not this app.
- * Uses a book from the dev catalog that has a used copy in stock.
+ * Uses a book from the dev catalog with a current price: a used copy when
+ * there is one, a new one otherwise (old prices do not count, 6i-5).
  */
 
 import { request } from '@playwright/test'
 import { API_BASE, CUSTOMER, SITE_BASE, api, expect, mailpit, test } from './fixtures'
 
-type BookItem = { id: string; attributes: { title: string; lowest_used: number | null } }
+type BookItem = {
+  id: string
+  attributes: { title: string; lowest_used: number | null; lowest_new: number | null }
+}
+type PricedBook = { isbn: string; title: string; condition: 'Usado' | 'Novo'; lowest: number }
 
-async function bookWithUsedCopy(): Promise<{ isbn: string; title: string; lowestUsed: number }> {
+async function bookWithPrice(): Promise<PricedBook> {
   const ctx = await request.newContext()
   const resp = await ctx.get(`${API_BASE}/books/index?limit=50`)
   const books = ((await resp.json()).data ?? []) as BookItem[]
   await ctx.dispose()
-  const book = books.find((b) => b.attributes.lowest_used != null)
-  if (!book) throw new Error('The dev catalog has no book with a used copy in stock')
-  return { isbn: book.id, title: book.attributes.title, lowestUsed: book.attributes.lowest_used! }
+  const priced = (condition: PricedBook['condition']) =>
+    books.flatMap(({ id, attributes }): PricedBook[] => {
+      const lowest = condition === 'Usado' ? attributes.lowest_used : attributes.lowest_new
+      return lowest == null ? [] : [{ isbn: id, title: attributes.title, condition, lowest }]
+    })
+  const [book] = [...priced('Usado'), ...priced('Novo')]
+  if (!book) throw new Error('The dev catalog has no book with a current price')
+  return book
 }
 
 test.describe('Book alert from the public page', () => {
-  let book: Awaited<ReturnType<typeof bookWithUsedCopy>>
+  let book: PricedBook
 
   test.beforeAll(async () => {
-    book = await bookWithUsedCopy()
+    book = await bookWithPrice()
   })
 
   test.beforeEach(async () => {
@@ -47,7 +57,7 @@ test.describe('Book alert from the public page', () => {
     const warnMe = page.getByRole('link', { name: /Me avise quando baixar/ }).first()
     await expect(warnMe).toHaveAttribute('href', /^\/alertas\/novo\?isbn=/)
 
-    const link = `${SITE_BASE}/alertas/novo?isbn=${book.isbn}&condicao=usado&preco=13`
+    const link = `${SITE_BASE}/alertas/novo?isbn=${book.isbn}&condicao=${book.condition.toLowerCase()}&preco=13`
     await page.goto(link)
 
     // Not signed in: the sign-in page keeps where to come back to
@@ -64,17 +74,17 @@ test.describe('Book alert from the public page', () => {
     await expect(page).toHaveURL(new RegExp(`/alertas/novo\\?isbn=${book.isbn}`))
     await expect(page.getByRole('heading', { name: 'Criar alerta' })).toBeVisible()
     await expect(page.getByText(book.title).first()).toBeVisible()
-    await expect(page.getByLabel('Usado', { exact: true })).toBeChecked()
+    await expect(page.getByLabel(book.condition, { exact: true })).toBeChecked()
     await expect(page.locator('input[name=price]')).toHaveValue('13,00')
 
-    // A price above today's lowest used copy: the e-mail goes out at once
-    const price = Math.ceil(book.lowestUsed) + 5
+    // A price above today's lowest one: the e-mail goes out at once
+    const price = Math.ceil(book.lowest) + 5
     await page.locator('input[name=price]').fill(String(price))
     await page.getByRole('button', { name: 'Criar alerta' }).click()
 
     await expect(page).toHaveURL(/\/alertas\?criado=1$/)
     const card = page.locator('.alert-card', { hasText: book.title })
-    await expect(card).toContainText('Livro · Usado')
+    await expect(card).toContainText(`Livro · ${book.condition}`)
     await expect(card).toContainText('abaixo do seu alvo')
     await expect.poll(async () => (await mailpit.search(book.title)).length).toBeGreaterThan(0)
 
