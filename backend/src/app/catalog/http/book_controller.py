@@ -104,6 +104,9 @@ def _summary(book: BookSummary) -> dict:
             "lowest_new": book.lowest_new,
             "lowest_used": book.lowest_used,
             "offer_count": book.offer_count,
+            # The site puts this in the price-history URL to renew its cached
+            # chart (web/src/lib/api.ts, getDailyLows): renaming it brings the
+            # stale chart back without any error.
             "last_checked_at": _iso(book.last_checked_at),
         },
     }
