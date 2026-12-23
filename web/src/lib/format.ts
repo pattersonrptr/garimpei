@@ -85,6 +85,11 @@ export function amazonSearchUrl(isbn13: string, associateTag?: string): string {
   return `https://www.amazon.com.br/s?${params}`;
 }
 
+/** A search by ISBN on Estante Virtual, whose prices we cannot always collect. */
+export function estanteVirtualSearchUrl(isbn13: string): string {
+  return `https://www.estantevirtual.com.br/busca?${new URLSearchParams({ q: isbn13 })}`;
+}
+
 /** Offers in one condition: in stock first, cheapest first (as the API sends). */
 export function offersIn<T extends { condition: string }>(
   offers: T[],
