@@ -2,8 +2,12 @@
 
 BrasilAPI knows Brazilian editions best (with a Portuguese synopsis) but
 answers "unknown" for imported books; Open Library knows those. The second
-source is asked when the first does not know the ISBN or is down.
+source is asked when the first does not know the ISBN or is down, and also
+fills the fields the first leaves empty (thin CBL records). The synopsis
+stays the first source's: BrasilAPI's is in Portuguese.
 """
+
+from dataclasses import replace
 
 from src.app.catalog.entities import BookMetadata
 from src.app.catalog.ports import BookMetadataGateway, BookMetadataUnavailableError
@@ -25,4 +29,21 @@ class FallbackBookMetadata(BookMetadataGateway):
             if book is None:
                 raise first_down
             return book
-        return book if book is not None else self.second.fetch(isbn13)
+        if book is None:
+            return self.second.fetch(isbn13)
+        return self._fill_gaps(book)
+
+    def _fill_gaps(self, book: BookMetadata) -> BookMetadata:
+        gaps = [field for field in _FILLABLE if not getattr(book, field)]
+        if not gaps:
+            return book
+        try:
+            other = self.second.fetch(book.isbn13)
+        except BookMetadataUnavailableError:
+            return book
+        if other is None:
+            return book
+        return replace(book, **{field: getattr(other, field) for field in gaps})
+
+
+_FILLABLE = ("authors", "publisher", "year", "page_count", "cover_url")

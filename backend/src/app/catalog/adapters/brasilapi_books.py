@@ -63,7 +63,7 @@ class BrasilApiBookMetadata(BookMetadataGateway):
             else (),
             publisher=_text(data.get("publisher")),
             year=_number(data.get("year")),
-            page_count=_number(data.get("page_count")),
+            page_count=_number(data.get("page_count")) or None,
             synopsis=_text(data.get("synopsis")),
             cover_url=_text(data.get("cover_url")),
         )
