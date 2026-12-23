@@ -87,10 +87,11 @@ class PoliteHttpClient(PageFetcher):
         host = f"{parts.scheme}://{parts.netloc}"
         if host not in self._robots:
             parser = RobotFileParser()
-            response = self._request(f"{host}/robots.txt")
+            robots_url = f"{host}/robots.txt"
+            response = self._request(robots_url)
             if response.status_code in (401, 403):
-                parser.disallow_all = True
-            elif response.status_code >= 400:
+                raise StoreBlockedError(f"HTTP {response.status_code} on {robots_url}")
+            if response.status_code >= 400:
                 parser.allow_all = True  # no robots.txt: nothing is disallowed
             else:
                 parser.parse(response.text.splitlines())

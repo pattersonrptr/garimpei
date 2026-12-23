@@ -63,6 +63,17 @@ def test_robots_txt_is_respected():
     assert "https://store.test/checkout" not in session.calls
 
 
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_refused_robots_txt_is_reported_as_the_store_blocking_us(status):
+    http, session, _ = client({}, robots=FakeResponse(status=status, text="Denied"))
+
+    with pytest.raises(
+        StoreBlockedError, match=f"HTTP {status} on https://store.test/robots.txt"
+    ):
+        http.get("https://store.test/a")
+    assert "https://store.test/a" not in session.calls
+
+
 def test_a_missing_robots_txt_allows_everything():
     http, _, _ = client({}, robots=FakeResponse(status=404, text=""))
 
