@@ -94,6 +94,13 @@ def test_odd_field_types_are_ignored_instead_of_crashing():
     assert book.authors == ()
 
 
+def test_a_page_count_of_zero_means_the_source_does_not_know_it():
+    """CBL records answer 0 pages for a book they know little about."""
+    http = FakeHttp(FakeResponse(payload={**SAMPLE, "page_count": 0}))
+
+    assert BrasilApiBookMetadata(http=http).fetch(ISBN13).page_count is None
+
+
 @pytest.mark.parametrize("status", [429, 500, 503])
 def test_server_errors_are_reported_as_unavailable(status):
     http = FakeHttp(FakeResponse(status))
