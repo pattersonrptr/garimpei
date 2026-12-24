@@ -235,6 +235,17 @@ class TestOldPrices:
         age = datetime.now(UTC) - datetime.fromisoformat(offer["last_checked_at"])
         assert age.days == 8
 
+    def test_each_offer_says_if_its_price_is_current(self, client, test_db, book):
+        add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
+        add_checked_offer(test_db, book, "working", 35.0, days_ago=1)
+
+        offers = self.page(client)["offers"]
+
+        assert {o["store"]: o.get("is_current") for o in offers} == {
+            "blocked": False,
+            "working": True,
+        }
+
     def test_the_search_leaves_old_prices_out_too(self, client, test_db, book):
         add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
 
