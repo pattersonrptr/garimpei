@@ -1,6 +1,7 @@
 """Phase 5a: the user's own account and alerts (login by e-mail, /auth/me,
 password change, GET /me/alerts)."""
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -9,6 +10,7 @@ from src.app.alerts import wiring as alerts_wiring
 from src.app.alerts.entities import MailResult
 from src.app.catalog.entities import BookMetadata
 from src.app.catalog.http.offer_controller import get_book_metadata_gateway
+from src.app.catalog.persistence.models import PriceHistory as PriceHistoryModel
 from src.app.catalog.ports import BookMetadataGateway
 from src.main import app
 
@@ -193,6 +195,26 @@ class TestMyAlerts:
 
         assert item["attributes"]["today"]["condition"] == "used"
         assert item["attributes"]["notices"] == {"total": 0, "recent": []}
+
+    def test_an_old_price_is_not_todays_price(
+        self, client, auth_headers, sample_user, book, test_db
+    ):
+        """No store confirmed it for more than 7 days, as on the book page."""
+        create_alert(
+            client,
+            auth_headers,
+            sample_user.id,
+            isbn=ISBN13,
+            condition="used",
+            max_price=10,
+        )
+        old = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=8)
+        test_db.query(PriceHistoryModel).update({"created_at": old})
+        test_db.commit()
+
+        (item,) = client.get("/me/alerts", headers=auth_headers).json()["data"]
+
+        assert item["attributes"]["today"] is None
 
     def test_needs_a_login(self, client):
         assert client.get("/me/alerts").status_code == 401  # no token

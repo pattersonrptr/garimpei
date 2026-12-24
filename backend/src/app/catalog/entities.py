@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
@@ -190,6 +190,11 @@ class QueuedProduct:
 # ── Public read model (the comparator pages) ──────────────────────────────────
 
 
+# A price no store confirmed for longer than this is no longer today's price
+# (6i-5): a store that blocks the collectors keeps its last price forever.
+CURRENT_PRICE_MAX_AGE = timedelta(days=7)
+
+
 @dataclass(frozen=True, kw_only=True)
 class PublicOffer:
     """One store's offer for a book, as a visitor sees it."""
@@ -226,16 +231,30 @@ class BookDetail:
     offers: tuple[PublicOffer, ...] = ()
     added_at: datetime | None = None  # when the book joined the catalog
     looked_up_at: datetime | None = None  # when the stores were asked for it (6h-3)
+    as_of: datetime | None = None  # when the offers were read; None: no price is old
 
     def lowest(self, condition: ProductCondition) -> float | None:
-        """The cheapest offer in stock in this condition (rule: out-of-stock
-        offers are listed, but never count as "from R$ X")."""
-        prices = [
-            o.price
+        """The price of the best offer in this condition ("from R$ X")."""
+        best = self.best_offer(condition)
+        return best.price if best else None
+
+    def best_offer(self, condition: ProductCondition) -> PublicOffer | None:
+        """The cheapest offer in this condition (rule: offers out of stock or
+        with an old price are listed, but never count)."""
+        priced = [
+            (o.price, o)
             for o in self.offers
-            if o.condition == condition and o.is_available and o.price is not None
+            if o.condition == condition
+            and o.is_available
+            and o.price is not None
+            and not self._is_old(o)
         ]
-        return min(prices, default=None)
+        return min(priced, key=lambda pair: pair[0])[1] if priced else None
+
+    def _is_old(self, offer: PublicOffer) -> bool:
+        if self.as_of is None or offer.last_checked_at is None:
+            return False
+        return self.as_of - offer.last_checked_at > CURRENT_PRICE_MAX_AGE
 
     def summary(self) -> "BookSummary":
         """The book reduced to a search result."""
@@ -270,7 +289,7 @@ class VerdictStatus(StrEnum):
     NORMAL = "normal"
     HIGH = "high"  # at or above the 75th percentile and past the margin: wait
     LEARNING = "learning"  # not enough history yet
-    NO_OFFER = "no_offer"  # nothing in stock in this condition
+    NO_OFFER = "no_offer"  # nothing in stock at a current price
 
 
 @dataclass(frozen=True, kw_only=True)

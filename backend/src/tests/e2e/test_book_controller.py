@@ -161,6 +161,88 @@ class TestLookupFinished:
         assert response.status_code == 404
 
 
+def add_checked_offer(db, book, store_name, price, days_ago, condition="used"):
+    """An offer in stock whose store last gave it a price ``days_ago``."""
+    store = StoreModel(
+        name=store_name, base_url=f"https://{store_name}.example.com", is_active=True
+    )
+    db.add(store)
+    db.flush()
+    offer = ProductModel(
+        url=f"https://{store_name}.example.com/{condition}",
+        title=book.title,
+        source_website_id=store.id,
+        condition=condition,
+        canonical_product_id=book.id,
+    )
+    db.add(offer)
+    db.flush()
+    checked_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days_ago)
+    db.add(PriceHistoryModel(product_id=offer.id, price=price, created_at=checked_at))
+    db.commit()
+
+
+class TestOldPrices:
+    """A price no store confirmed for more than 7 days is still listed, but is
+    not today's price: it leaves "from R$ X" and the verdict."""
+
+    @pytest.fixture
+    def book(self, test_db):
+        return CanonicalProductRepository(test_db).create(
+            CanonicalProduct(
+                category=ProductCategory.BOOK,
+                title="1984",
+                attributes={"authors": ["George Orwell"]},
+                identifiers=[
+                    ProductIdentifier(kind=IdentifierKind.ISBN13, value=ISBN13)
+                ],
+            )
+        )
+
+    def page(self, client):
+        return client.get(f"/books/{ISBN13}").json()["data"]["attributes"]
+
+    def test_an_old_price_is_not_the_lowest(self, client, test_db, book):
+        add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
+
+        assert self.page(client)["lowest_used"] is None
+
+    def test_a_price_from_the_last_7_days_still_counts(self, client, test_db, book):
+        add_checked_offer(test_db, book, "slow", 28.0, days_ago=6)
+
+        assert self.page(client)["lowest_used"] == 28.0
+
+    def test_a_recent_price_wins_over_a_cheaper_old_one(self, client, test_db, book):
+        add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
+        add_checked_offer(test_db, book, "working", 35.0, days_ago=1)
+
+        assert self.page(client)["lowest_used"] == 35.0
+
+    def test_an_old_price_has_no_verdict(self, client, test_db, book):
+        add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
+
+        verdicts = {v["condition"]: v for v in self.page(client)["verdicts"]}
+
+        assert verdicts["used"]["status"] == "no_offer"
+        assert verdicts["used"]["current"] is None
+
+    def test_an_old_price_is_still_listed_with_its_date(self, client, test_db, book):
+        add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
+
+        (offer,) = self.page(client)["offers"]
+
+        assert offer["price"] == 28.0
+        age = datetime.now(UTC) - datetime.fromisoformat(offer["last_checked_at"])
+        assert age.days == 8
+
+    def test_the_search_leaves_old_prices_out_too(self, client, test_db, book):
+        add_checked_offer(test_db, book, "blocked", 28.0, days_ago=8)
+
+        (found,) = client.get("/books/", params={"q": "orwell"}).json()["data"]
+
+        assert found["attributes"]["lowest_used"] is None
+
+
 def test_index_lists_books_without_login(client, book_with_offer):
     response = client.get("/books/index")
 
