@@ -4,7 +4,7 @@ The adapter alerts uses to find the listings it sends to alert owners,
 over the real catalog tables and an in-memory SQLite database.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import create_engine
@@ -29,6 +29,7 @@ from src.app.infrastructure.database_config import Base
 from src.app.stores.persistence.models import Store as StoreModel
 
 OLX, ENJOEI = 1, 2
+NOW = datetime(2026, 11, 10, 15, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -50,7 +51,7 @@ def db():
 
 @pytest.fixture
 def listings(db):
-    return CatalogListings(db)
+    return CatalogListings(db, now=lambda: NOW)
 
 
 def a_listing(

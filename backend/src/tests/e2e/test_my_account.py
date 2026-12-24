@@ -12,6 +12,7 @@ from src.app.catalog.entities import BookMetadata
 from src.app.catalog.http.offer_controller import get_book_metadata_gateway
 from src.app.catalog.persistence.models import PriceHistory as PriceHistoryModel
 from src.app.catalog.ports import BookMetadataGateway
+from src.app.stores.persistence.models import Store as StoreModel
 from src.main import app
 
 ISBN13 = "9788535914849"
@@ -109,7 +110,7 @@ def email(monkeypatch):
     return service
 
 
-def ingest(client, headers, store_id, price, condition):
+def ingest(client, headers, store_id, price, condition, host="store"):
     response = client.post(
         "/offers/",
         json={
@@ -118,7 +119,7 @@ def ingest(client, headers, store_id, price, condition):
                 "attributes": {
                     "isbn": ISBN13,
                     "source_website_id": store_id,
-                    "url": f"https://store/{condition}",
+                    "url": f"https://{host}/{condition}",
                     "price": price,
                     "condition": condition,
                 },
@@ -208,13 +209,67 @@ class TestMyAlerts:
             condition="used",
             max_price=10,
         )
-        old = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=8)
-        test_db.query(PriceHistoryModel).update({"created_at": old})
-        test_db.commit()
+        self.make_prices_old(test_db)
 
         (item,) = client.get("/me/alerts", headers=auth_headers).json()["data"]
 
         assert item["attributes"]["today"] is None
+
+    def test_an_old_price_sends_no_email(
+        self, client, auth_headers, sample_user, book, test_db
+    ):
+        self.make_prices_old(test_db)
+
+        create_alert(
+            client,
+            auth_headers,
+            sample_user.id,
+            isbn=ISBN13,
+            condition="used",
+            max_price=30,
+        )
+
+        (item,) = client.get("/me/alerts", headers=auth_headers).json()["data"]
+        assert item["attributes"]["notices"]["total"] == 0
+
+    def test_the_email_is_about_the_recent_price_not_a_cheaper_old_one(
+        self,
+        client,
+        auth_headers,
+        staff_auth_headers,
+        sample_user,
+        book,
+        test_db,
+    ):
+        """The daily check: a new offer comes in while a blocked store still
+        shows an older, lower price."""
+        create_alert(
+            client,
+            auth_headers,
+            sample_user.id,
+            isbn=ISBN13,
+            condition="any",
+            max_price=20,
+        )
+        test_db.query(PriceHistoryModel).update({"price": 15.0})
+        self.make_prices_old(test_db)
+        other = StoreModel(
+            name="Other Store", base_url="https://other.example.com", is_active=True
+        )
+        test_db.add(other)
+        test_db.commit()
+
+        ingest(client, staff_auth_headers, other.id, 18.0, "used", host="other")
+
+        (item,) = client.get("/me/alerts", headers=auth_headers).json()["data"]
+        notices = item["attributes"]["notices"]
+        assert [n["store"] for n in notices["recent"]] == ["Other Store"]
+
+    @staticmethod
+    def make_prices_old(db):
+        old = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=8)
+        db.query(PriceHistoryModel).update({"created_at": old})
+        db.commit()
 
     def test_needs_a_login(self, client):
         assert client.get("/me/alerts").status_code == 401  # no token

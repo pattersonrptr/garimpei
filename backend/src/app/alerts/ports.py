@@ -134,7 +134,7 @@ class Listings(ABC):
     def available_offers_for_book(
         self, canonical_product_id: int, limit: int
     ) -> list[Listing]:
-        """The book's offers still in stock, at most ``limit``."""
+        """The book's offers in stock at a current price, at most ``limit``."""
         raise NotImplementedError
 
 
