@@ -195,6 +195,11 @@ class QueuedProduct:
 CURRENT_PRICE_MAX_AGE = timedelta(days=7)
 
 
+def is_current_price(checked_at: datetime | None, as_of: datetime) -> bool:
+    """Is a price last checked at ``checked_at`` still today's price?"""
+    return checked_at is None or as_of - checked_at <= CURRENT_PRICE_MAX_AGE
+
+
 @dataclass(frozen=True, kw_only=True)
 class PublicOffer:
     """One store's offer for a book, as a visitor sees it."""
@@ -247,14 +252,12 @@ class BookDetail:
             if o.condition == condition
             and o.is_available
             and o.price is not None
-            and not self._is_old(o)
+            and self._is_current(o)
         ]
         return min(priced, key=lambda pair: pair[0])[1] if priced else None
 
-    def _is_old(self, offer: PublicOffer) -> bool:
-        if self.as_of is None or offer.last_checked_at is None:
-            return False
-        return self.as_of - offer.last_checked_at > CURRENT_PRICE_MAX_AGE
+    def _is_current(self, offer: PublicOffer) -> bool:
+        return self.as_of is None or is_current_price(offer.last_checked_at, self.as_of)
 
     def summary(self) -> "BookSummary":
         """The book reduced to a search result."""
