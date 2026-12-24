@@ -15,7 +15,7 @@ const offer: Offer = {
   condition: "used",
   price: 14,
   isAvailable: true,
-  lastCheckedAt: null,
+  lastCheckedAt: null, isCurrent: true,
 };
 
 describe("lookupNotice (a book a user just added, 6e-3)", () => {

@@ -112,7 +112,7 @@ def _summary(book: BookSummary) -> dict:
     }
 
 
-def _offer(offer: PublicOffer) -> dict:
+def _offer(offer: PublicOffer, is_current: bool) -> dict:
     return {
         "store": offer.store,
         "url": offer.url,
@@ -120,6 +120,7 @@ def _offer(offer: PublicOffer) -> dict:
         "price": offer.price,
         "is_available": offer.is_available,
         "last_checked_at": _iso(offer.last_checked_at),
+        "is_current": is_current,
     }
 
 
@@ -144,7 +145,9 @@ def _detail(book: BookDetail, verdicts: list[PriceVerdict]) -> dict:
     }
     resource = _summary(summary)
     resource["attributes"].update(attributes)
-    resource["attributes"]["offers"] = [_offer(o) for o in book.offers]
+    resource["attributes"]["offers"] = [
+        _offer(o, book.is_current(o)) for o in book.offers
+    ]
     resource["attributes"]["verdicts"] = [_verdict(v) for v in verdicts]
     resource["attributes"]["added_at"] = _iso(book.added_at)
     resource["attributes"]["looked_up_at"] = _iso(book.looked_up_at)
