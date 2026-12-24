@@ -8,12 +8,13 @@ export function siteUrl(): string {
 }
 
 /**
- * schema.org Book with an AggregateOffer over the offers in stock: lets a
- * search result show "from R$ X". Only prices and links, as the stores show.
+ * schema.org Book with an AggregateOffer over the offers in stock at a
+ * current price: lets a search result show "from R$ X". Only prices and
+ * links, as the stores show.
  */
 export function bookJsonLd(book: BookDetail, path: string, base: string = siteUrl()) {
-  const inStock = book.offers.filter((o) => o.isAvailable && o.price != null);
-  const prices = inStock.map((o) => o.price as number);
+  const current = book.offers.filter((o) => o.isAvailable && o.isCurrent && o.price != null);
+  const prices = current.map((o) => o.price as number);
   return {
     "@context": "https://schema.org",
     "@type": "Book",

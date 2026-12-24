@@ -17,9 +17,9 @@ const BOOK: BookDetail = {
   pageCount: 448,
   synopsis: null,
   offers: [
-    { store: "estante_virtual", url: "u1", condition: "used", price: 30, isAvailable: true, lastCheckedAt: null },
-    { store: "livraria_da_vila", url: "u2", condition: "new", price: 49.9, isAvailable: true, lastCheckedAt: null },
-    { store: "martins_fontes", url: "u3", condition: "new", price: 20, isAvailable: false, lastCheckedAt: null },
+    { store: "estante_virtual", url: "u1", condition: "used", price: 30, isAvailable: true, lastCheckedAt: null, isCurrent: true },
+    { store: "livraria_da_vila", url: "u2", condition: "new", price: 49.9, isAvailable: true, lastCheckedAt: null, isCurrent: true },
+    { store: "martins_fontes", url: "u3", condition: "new", price: 20, isAvailable: false, lastCheckedAt: null, isCurrent: true },
   ],
   verdicts: [],
 };
@@ -41,6 +41,17 @@ describe("bookJsonLd", () => {
       lowPrice: 30,
       highPrice: 49.9,
       offerCount: 2,
+    });
+  });
+
+  it("leaves out offers whose price is old", () => {
+    const [used, fresh] = BOOK.offers;
+    const book = { ...BOOK, offers: [{ ...used, isCurrent: false }, fresh] };
+
+    expect(bookJsonLd(book, "/x", "https://g").offers).toMatchObject({
+      lowPrice: 49.9,
+      highPrice: 49.9,
+      offerCount: 1,
     });
   });
 

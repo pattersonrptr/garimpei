@@ -252,11 +252,12 @@ class BookDetail:
             if o.condition == condition
             and o.is_available
             and o.price is not None
-            and self._is_current(o)
+            and self.is_current(o)
         ]
         return min(priced, key=lambda pair: pair[0])[1] if priced else None
 
-    def _is_current(self, offer: PublicOffer) -> bool:
+    def is_current(self, offer: PublicOffer) -> bool:
+        """Is this offer's price still today's price?"""
         return self.as_of is None or is_current_price(offer.last_checked_at, self.as_of)
 
     def summary(self) -> "BookSummary":

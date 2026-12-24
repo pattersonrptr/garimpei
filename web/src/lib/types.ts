@@ -19,6 +19,7 @@ export interface Offer {
   price: number | null;
   isAvailable: boolean;
   lastCheckedAt: string | null;
+  isCurrent: boolean; // false: too old to be today's price (rule: catalog/entities.py)
 }
 
 /** The backend's price verdict for one condition (rule: catalog/verdict.py). */

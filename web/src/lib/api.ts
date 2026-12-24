@@ -54,6 +54,7 @@ function toOffer(raw: Json): Offer {
     price: (raw.price as number | null) ?? null,
     isAvailable: Boolean(raw.is_available),
     lastCheckedAt: (raw.last_checked_at as string | null) ?? null,
+    isCurrent: Boolean(raw.is_current),
   };
 }
 
