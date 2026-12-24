@@ -64,15 +64,20 @@ flowchart LR
     catalog -->|"PriceAlertChecks<br/>(wired in composition.py)"| alerts
     catalog -->|"StoreDirectory"| stores
     admin -->|"PlatformStats"| alerts
+    accounts -->|"UserActivityReader<br/>(wired in composition.py)"| billing
+    accounts -->|"UserActivityReader<br/>(wired in composition.py)"| alerts
 
     classDef module fill:#1F6FBF,stroke:#17578F,color:#fff
     classDef leaf fill:#17578F,stroke:#0B3D73,color:#fff
-    class admin,alerts,catalog module
-    class billing,stores,accounts leaf
+    class admin,alerts,catalog,accounts module
+    class billing,stores leaf
 ```
 
 `admin`'s `PlatformStats` adapter reads several modules (accounts, alerts,
-catalog, stores); one arrow stands for all of them. Every module's HTTP layer also uses `accounts` for authentication (the
+catalog, stores); one arrow stands for all of them. `admin` also holds the
+adapter for `accounts`' `UserActivityReader`, which reads each user's plan from
+billing and alert count from alerts; `composition.py` plugs it into accounts at
+start-up. Every module's HTTP layer also uses `accounts` for authentication (the
 current user, staff or superuser), as a FastAPI dependency.
 
 **Catalog and alerts need each other.** Catalog checks a book's alerts when an
