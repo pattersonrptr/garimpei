@@ -197,6 +197,23 @@ collecting.
     the ISBN is there stays unknown. Getting past bot protection is out
     (Phase 2, rule 9). Next used source to spike: a Mercado Livre app (the
     author creates it in the developers portal).
+    *Checked again Dec 23, 2026, reading only the public documents, no store
+    API called: it stays dropped unless the store gives permission.* Its
+    `agents.md` was readable that day and offers a product catalog for agents
+    (UCP over MCP, on Shopify), but:
+    - Shopify's [catalog guidelines](https://shopify.dev/docs/agents/catalog)
+      allow caching a price for 10 minutes at most and forbid "a standing
+      product database" without Shopify's or the merchant's consent. The price
+      history behind the verdict is exactly that.
+    - Lookup by ISBN is not documented, only by product id or address; search
+      is free text.
+    - `agents.md` asks server-to-server clients to sign their requests (Web Bot
+      Auth), which needs a public address for the keys. Garimpei has none until
+      the public launch.
+
+    The way in is to ask the store: may Garimpei read its used books' prices
+    once a day, keep their history and link to the product page? The same
+    question goes to Estante Virtual (6i-3).
 19. **6f-2a keeps the last run's offer count and error too**, not only the
     five fields the scrapers' Redis holds today (author, Dec 9): one
     migration and one API shape; 6f-2b only starts sending them. The state
