@@ -13,6 +13,8 @@
   or `.claude/working-bee.json`. Its SessionStart brief prints the branch,
   open PRs and points to `docs/plan/README.md`.
 - Project hook: `ruff_on_edit.py` fixes and formats edited Python files.
+- The `typescript@working-bee` plugin runs the module's ESLint on each edited
+  JS/TS file (today only `frontend/` configures it) and adds `/typescript:test`.
 - Skill `e2e-local` (`.claude/skills/`): the local end-to-end check with
   screenshots. Skill `dependabot-triage`: CI status and failure logs of the
   open Dependabot PRs (script), then merge, fix or propose ignore rules.
